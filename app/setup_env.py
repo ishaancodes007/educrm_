@@ -12,7 +12,9 @@ def add_missing(target, values) -> None:
     text = target.read_text(encoding="utf-8")
     have = {line.partition("=")[0] for line in text.splitlines()}
     new = {"PROXY_SECRET": values["PROXY_SECRET"], "ALLOWED_IPS": "127.0.0.1,::1",
-           "LIST_PAGES_PER_HOUR": "8", "HTTPS_PORT": "8443"}
+           "LIST_PAGES_PER_HOUR": "8", "HTTPS_PORT": "8443",
+           "PUBLIC_PORT": "8444", "PUBLIC_POSTS_PER_HOUR": "10",
+           "PUBLIC_POSTS_PER_HOUR_TOTAL": "300", "SIMULATOR": "true"}
     added = [f"{name}={value}" for name, value in new.items() if name not in have]
     if added:
         target.write_text(text.rstrip("\n") + "\n" + "\n".join(added) + "\n", encoding="utf-8")

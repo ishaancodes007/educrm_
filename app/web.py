@@ -1,6 +1,7 @@
 """Routes. Every permission check is made here, on the server."""
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, Path as PathParam, Query, Request
@@ -13,11 +14,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from . import access, audit, devices, gate, security
+from . import access, audit, channel_routes, channels, devices, gate, security
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Lead, User
 from .protect import Protector, mask_email, mask_phone
+from .scrub import scrub
 
 HERE = Path(__file__).parent
 PAGE_SIZE = 25
@@ -55,6 +57,8 @@ def create_app(settings: Settings) -> FastAPI:
     sessions = make_session_factory(engine)
     protector = Protector(settings.encryption_key, settings.hash_key)
     templates = Jinja2Templates(directory=HERE / "templates")
+    templates.env.filters.update(scrub=scrub, ist=channels.ist)
+    templates.env.globals["simulator"] = settings.simulator
     office = gate.Gate(settings, sessions)
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -77,6 +81,7 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()  # also releases the database lock
         if user is None:
             raise NotLoggedIn
+        channels.collect_public(db, settings, protector)  # new website messages
         return user
 
     def record(db, action, **fields):
@@ -188,9 +193,9 @@ def create_app(settings: Settings) -> FastAPI:
         return page(request, "_lead_table.html" if partial else "leads.html",
                     user=user, leads=leads, number=number, pages=pages, total=total)
 
-    @app.get("/leads/{lead_id}")
-    def lead_detail(request: Request, lead_id: int = PathParam(ge=1, le=MAX_ID),
-                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+    def open_lead(request, lead_id, user, db):
+        """Permission and hourly limit for one lead: (lead, None) or (None, refusal page).
+        Used by every route about a lead, so sending counts like viewing."""
         lead = db.scalar(access.visible_leads(user).where(Lead.id == lead_id))
         if lead is None:
             # Record the ID only if it is a real lead. A made-up number typed
@@ -200,7 +205,7 @@ def create_app(settings: Settings) -> FastAPI:
                    detail="not_permitted" if exists else "not_found")
             db.commit()
             # Same answer for both, so nobody can probe which IDs exist.
-            return message(request, 404, "Not available", "This lead is not available.", user)
+            return None, message(request, 404, "Not available", "This lead is not available.", user)
 
         seen = access.viewed_last_hour(db, user)
         limit = settings.view_limit_per_hour
@@ -208,21 +213,38 @@ def create_app(settings: Settings) -> FastAPI:
             record(db, "lead.refused", actor_id=user.id, lead_id=lead.id, detail="rate_limit")
             db.commit()
             log.warning("View limit reached: user_id=%s lead_id=%s", user.id, lead.id)
-            return message(request, 429, "Hourly limit reached",
-                           f"You can open {limit} different leads per hour. "
-                           "Leads you already opened are still available.", user)
-
+            return None, message(request, 429, "Hourly limit reached",
+                                 f"You can open {limit} different leads per hour. "
+                                 "Leads you already opened are still available.", user)
         record(db, "lead.view", actor_id=user.id, lead_id=lead.id)
+        return lead, None
+
+    def lead_page(request, user, db, lead, status=200, error=None):
+        phone, email = protector.decrypt(lead.phone_enc), protector.decrypt(lead.email_enc)
         view = {
             "id": lead.id, "name": lead.full_name, "course": lead.course,
             "city": lead.city, "stage": lead.stage, "owner": lead.owner.full_name,
             "created": lead.created_at.strftime("%d %b %Y"),
-            "phone": mask_phone(protector.decrypt(lead.phone_enc)),
-            "email": mask_email(protector.decrypt(lead.email_enc)),
+            "phone": mask_phone(phone) if phone else "not given",
+            "email": mask_email(email) if email else "not given",
+        }
+        context = {
+            "user": user, "lead": view, "error": error,
+            "timeline": channels.timeline(db, lead),
+            "opt_out": channels.opt_out_of(db, lead.id),
+            "window_ends": channels.whatsapp_window_ends(db, lead),
+            "adapters": channels.ADAPTERS, "templates": channels.TEMPLATES,
+            "used": len(access.viewed_last_hour(db, user)),
+            "limit": settings.view_limit_per_hour,
         }
         db.commit()
-        return page(request, "lead_detail.html", user=user, lead=view,
-                    used=len(seen | {lead.id}), limit=limit)
+        return page(request, "lead_detail.html", status, **context)
+
+    @app.get("/leads/{lead_id}")
+    def lead_detail(request: Request, lead_id: int = PathParam(ge=1, le=MAX_ID),
+                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+        lead, refusal = open_lead(request, lead_id, user, db)
+        return refusal or lead_page(request, user, db, lead)
 
     # ---- audit log (manager only) ----
 
@@ -274,4 +296,7 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()
         return RedirectResponse("/devices", status_code=303)
 
+    channel_routes.add(app, SimpleNamespace(
+        settings=settings, protector=protector, get_db=get_db, current_user=current_user,
+        record=record, page=page, message=message, open_lead=open_lead, lead_page=lead_page))
     return app

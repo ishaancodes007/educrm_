@@ -4,7 +4,8 @@ CRM for admission counsellors. Synthetic data only. Needs Python 3.10+ and
 [Caddy](https://caddyserver.com/docs/install) 2.8+.
 
 ```
-browser (with device certificate) --HTTPS--> Caddy :8443 --> app 127.0.0.1:8000 --> SQLite
+office browser + certificate --> Caddy :8443 --> CRM 127.0.0.1:8000 ----------> SQLite
+student, no certificate -------> Caddy :8444 --> public site 127.0.0.1:8001 --> drop box (insert only)
 ```
 
 ## Set up (Windows PowerShell)
@@ -38,18 +39,32 @@ Remove-Item certs\devices\laptop.p12
 
 ## Run
 
-Two PowerShell windows, both in the project folder:
-
 ```powershell
-.venv\Scripts\python -m app.run
+.venv\Scripts\python -m app.start
 ```
 
-```powershell
-.venv\Scripts\python -m app.gateway
-```
+This starts the CRM, the public site and Caddy. Ctrl+C stops all three.
+Restart the browser after installing the certificate, then open:
 
-Restart the browser, open https://localhost:8443 and choose the
-`EduCRM device laptop` certificate when asked.
+- https://localhost:8443: the CRM. Choose the `EduCRM device laptop` certificate.
+- https://localhost:8444: the public enquiry form and web chat. If asked for a
+  certificate there, something is wrong: it needs none.
+
+To run them in separate windows: `app.run`, `app.public_run` and `app.gateway`.
+
+## Channels
+
+- **Simulator** (in the CRM) plays the student: pick a channel and a lead ID.
+- Seeded lead N has the phone `00000` followed by N in five digits: lead 7 is
+  `00000 00007`. Use it in the public web chat to reach that lead's timeline.
+- Team leads and the manager sort unclear messages in the **Review queue**.
+- Set `SIMULATOR=false` in `.env` to remove the simulator.
+
+## Upgrading from Stage 2
+
+Copy `.env`, `educrm.db` and the `certs` folder into the new code folder, then
+run the `pip install` and `app.setup_env` steps. The installed certificate and
+the login password keep working.
 
 ## macOS / Linux
 
@@ -63,8 +78,8 @@ system's or browser's certificate manager.
 - Command line: `python -m app.devices list`, `revoke ID`, `restore ID`.
 - After `seed --reset`, register an existing certificate again:
   `python -m app.devices register certs/devices/laptop.crt --name laptop --owner manager`
-- `ALLOWED_IPS` in `.env` lists who may connect. Restart `app.run` after a change.
-- New Wi-Fi address: run `python -m app.certs init` again, restart `app.gateway`.
+- `ALLOWED_IPS` in `.env` lists who may connect. Restart after a change.
+- New Wi-Fi address: run `python -m app.certs init` again and restart.
 
 ## Checks
 

@@ -5,12 +5,12 @@ from sqlalchemy import false, select
 from sqlalchemy.orm import Session
 
 from . import audit, clock
-from .models import AuditEvent, Lead, User
+from .models import AuditEvent, Lead, LeadMerge, ReviewItem, User
 
 
 def visible_leads(user: User):
     """A SELECT limited to the leads this user is allowed to see."""
-    query = select(Lead)
+    query = select(Lead).where(Lead.id.not_in(select(LeadMerge.lead_id)))
     if user.role == "manager":
         return query
     if user.role == "team_lead" and user.team_id is not None:
@@ -18,6 +18,27 @@ def visible_leads(user: User):
     if user.role == "counsellor":
         return query.where(Lead.owner_id == user.id)
     return query.where(false())
+
+
+def can_review(user: User) -> bool:
+    return user.role in ("team_lead", "manager")
+
+
+def open_reviews(db: Session, user: User) -> list[ReviewItem]:
+    """Open review items: a team lead gets new contacts and items about their
+    own team's leads; the manager gets all of them."""
+    items = db.scalars(select(ReviewItem).where(ReviewItem.status == "open")
+                       .order_by(ReviewItem.id)).all()
+    if user.role == "manager":
+        return list(items)
+    if user.role != "team_lead":
+        return []
+    team = set(db.scalars(visible_leads(user).with_only_columns(Lead.id)))
+    return [i for i in items if i.reason == "new_contact" or team & candidate_ids(i)]
+
+
+def candidate_ids(item: ReviewItem) -> set[int]:
+    return {int(n) for n in item.candidates.split(",") if n}
 
 
 def list_pages_last_hour(db: Session, user: User) -> set[str]:

@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 
 from . import clock
-from .config import Settings, load_settings
+from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
 from .models import Base, Lead, Team, User
 from .protect import Protector
@@ -17,7 +17,6 @@ FIRST = ("Aarav Aditi Arjun Diya Ishaan Kavya Kiran Meera Neha Nikhil Priya Rahu
 LAST = ("Bose Chopra Das Gupta Iyer Jain Kapoor Khan Kulkarni Menon Mishra Nair "
         "Patel Rao Reddy Sharma Shetty Singh Thomas Verma").split()
 CITIES = "Ahmedabad Bengaluru Chennai Delhi Hyderabad Jaipur Kochi Mumbai Pune Surat".split()
-COURSES = ["B.Tech Computer Science", "B.Com", "BBA", "BA Psychology", "B.Des", "MBA", "MCA"]
 STAGES = ["New", "Contacted", "Interested", "Applied"]
 
 # username, display name, role, team number (None = all teams)

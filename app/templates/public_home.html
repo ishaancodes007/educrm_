@@ -1,0 +1,23 @@
+{% extends "public_base.html" %}
+{% block content %}
+<h1>Ask about our courses</h1>
+<form method="post" action="/enquiry" hx-post="/enquiry" hx-target="#enquiry-reply" class="stack">
+  <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
+  <label>Phone <input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+  <label>Email <input name="email" type="email" maxlength="200" autocomplete="email"></label>
+  <label>Course <select name="course"><option value="">Not sure yet</option>{% for course in courses %}<option>{{ course }}</option>{% endfor %}</select></label>
+  <label>City <input name="city" maxlength="50"></label>
+  <label>Your question <textarea name="text" rows="3" maxlength="2000"></textarea></label>
+  <button>Send enquiry</button>
+  <div id="enquiry-reply" aria-live="polite"></div>
+</form>
+
+<h2>Chat</h2>
+<p class="muted">Leave a message. A counsellor replies by phone, WhatsApp or email, not on this page.</p>
+<form method="post" action="/chat" hx-post="/chat" hx-target="#chat-reply" class="stack">
+  <label>Your phone or email <input name="contact" required maxlength="200"></label>
+  <label>Message <textarea name="text" rows="2" required maxlength="2000"></textarea></label>
+  <button>Send message</button>
+  <div id="chat-reply" aria-live="polite"></div>
+</form>
+{% endblock %}

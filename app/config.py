@@ -6,6 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
+COURSES = ["B.Tech Computer Science", "B.Com", "BBA", "BA Psychology", "B.Des", "MBA", "MCA"]
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,10 @@ class Settings:
     proxy_secret: str = ""  # empty means every request is refused
     allowed_ips: str = "127.0.0.1,::1"
     https_port: int = 8443
+    public_port: int = 8444
+    public_posts_per_hour: int = 10  # per client address
+    public_posts_per_hour_total: int = 300
+    simulator: bool = True
 
 
 def load_settings() -> Settings:
@@ -42,4 +47,8 @@ def load_settings() -> Settings:
         proxy_secret=os.environ["PROXY_SECRET"],
         allowed_ips=os.getenv("ALLOWED_IPS", "127.0.0.1,::1"),
         https_port=int(os.getenv("HTTPS_PORT", "8443")),
+        public_port=int(os.getenv("PUBLIC_PORT", "8444")),
+        public_posts_per_hour=int(os.getenv("PUBLIC_POSTS_PER_HOUR", "10")),
+        public_posts_per_hour_total=int(os.getenv("PUBLIC_POSTS_PER_HOUR_TOTAL", "300")),
+        simulator=os.getenv("SIMULATOR", "true").lower() == "true",
     )

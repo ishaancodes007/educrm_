@@ -10,8 +10,9 @@
 		# No HTTP/3: browsers do not send client certificates over it.
 		protocols h1 h2
 		# Caddy would otherwise refuse (421) browsers that open an IP address,
-		# as they send no server name. The check guards setups with several
-		# sites of differing certificate rules; this file has exactly one.
+		# as they send no server name. The check guards several sites sharing
+		# one port with different certificate rules. Ours have a port each, so
+		# a connection to the public port can never reach the office site.
 		strict_sni_host insecure_off
 	}
 	# Caddy's request error lines include URLs, which may hold typed input.
@@ -37,5 +38,24 @@
 
 	handle_errors {
 		respond "EduCRM gateway error {err.status_code}. Is the app running?" {err.status_code}
+	}
+}
+
+# Public enquiry form and web chat: no certificate, a different app process
+# that can only write, and its own secret, which the office app rejects.
+:{$PUBLIC_PORT:8444} {
+	tls "{$EDUCRM_CERTS}/server.crt" "{$EDUCRM_CERTS}/server.key"
+
+	request_body {
+		max_size 32KB
+	}
+
+	reverse_proxy 127.0.0.1:{$PUBLIC_APP_PORT:8001} {
+		header_up X-EduCRM-Proxy-Secret "{$PUBLIC_PROXY_SECRET}"
+		header_up X-EduCRM-Client-IP {remote_host}
+	}
+
+	handle_errors {
+		respond "This page is not available right now." {err.status_code}
 	}
 }

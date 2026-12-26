@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Review queue</h1>
+<p>{{ total }} open{% if total > items | length %}, oldest {{ items | length }} shown{% endif %}. Messages land here when they do not clearly belong to one lead.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% for item in items %}
+<section class="card">
+  <h2>{{ item.reason }}</h2>
+  <p><strong>{{ item.channel }}</strong>
+    {% if item.simulated %}<span class="tag">simulated</span>{% endif %}
+    <span class="muted">{{ item.created_at | ist }}</span><br>
+    {{ item.name or "No name given" }}{% if item.phone %} · {{ item.phone }}{% endif %}{% if item.email %} · {{ item.email }}{% endif %}{% if item.course %} · {{ item.course }}{% endif %}</p>
+  {% if item.body %}<blockquote>{{ item.body | scrub }}</blockquote>{% endif %}
+  {% if item.stop %}<p class="error">Asked not to be contacted.</p>{% endif %}
+  {% if item.hidden %}<p class="muted">{{ item.hidden }} possible lead(s) belong to another team.</p>{% endif %}
+  <div class="actions">
+    {% for id, name in item.leads %}
+    <form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="attach"><input type="hidden" name="lead_id" value="{{ id }}"><button>Add to {{ name | scrub }} (ID {{ id }})</button></form>
+    {% endfor %}
+  </div>
+  {% if item.leads | length > 1 %}
+  <form method="post" action="/review/{{ item.id }}" class="actions">
+    <input type="hidden" name="action" value="merge">
+    <label>Same person: keep <select name="lead_id">{% for id, name in item.leads %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select></label>
+    <label>and merge in <select name="other_id">{% for id, name in item.leads | reverse %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select></label>
+    <button>Confirm merge</button>
+  </form>
+  {% endif %}
+  <div class="actions">
+    <form method="post" action="/review/{{ item.id }}" class="actions">
+      <input type="hidden" name="action" value="new">
+      <label>New lead for <select name="owner_id">{% for id, name in counsellors %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></label>
+      <button>Create lead</button>
+    </form>
+    <form method="post" action="/review/{{ item.id }}" class="actions"><input type="hidden" name="action" value="attach"><label>Add to lead ID <input name="lead_id" type="number" min="1" required></label><button>Add</button></form>
+    <form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="dismiss"><button>Dismiss</button></form>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

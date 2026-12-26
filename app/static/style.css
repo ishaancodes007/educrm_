@@ -15,3 +15,17 @@ dd { margin: 0; }
 .error { color: #a40000; }
 .ok { color: #116329; }
 .muted { color: #66707f; }
+.stack { display: grid; gap: .75rem; max-width: 34rem; }
+.stack input, .stack textarea, .stack > label > select { display: block; width: 100%; box-sizing: border-box; padding: .4rem; font: inherit; }
+.stack button { justify-self: start; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0; }
+.actions form { margin: 0; }
+.actions select { max-width: 22rem; }
+.timeline { list-style: none; padding: 0; }
+.timeline li { background: #fff; border: 1px solid #e6e9ee; border-left: 4px solid #8a94a3; padding: .6rem .8rem; margin: .5rem 0; overflow-wrap: anywhere; }
+.timeline li.in { border-left-color: #1f6feb; }
+.timeline p, .card p { margin: .4rem 0; }
+.tag { font-size: .8rem; background: #fff3cd; color: #5c4400; padding: .1rem .4rem; border-radius: .2rem; }
+.card { background: #fff; border: 1px solid #dde1e7; padding: .5rem 1rem; margin: 1rem 0; }
+.card h2 { font-size: 1.1rem; margin: .4rem 0; }
+blockquote { margin: .5rem 0; padding: .4rem .8rem; background: #f0f2f5; overflow-wrap: anywhere; }

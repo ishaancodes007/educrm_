@@ -12,6 +12,7 @@ import uvicorn
 from cryptography.hazmat.primitives import serialization
 
 from app import certs, devices, gate, gateway, seed
+from app.public import create_public_app
 from app.web import create_app
 
 from .conftest import PASSWORD
@@ -30,8 +31,8 @@ def stack(settings, tmp_path):
     folder = tmp_path / "certs dir"  # a space, as in many Windows paths
     certs.create_ca(folder, ["localhost", "127.0.0.1"])
     certs.create_server(folder, ["localhost", "127.0.0.1"])
-    app_port, https_port = free_port(), free_port()
-    settings = replace(settings, https_port=https_port)
+    app_port, https_port, public_app_port, public_port = (free_port() for _ in range(4))
+    settings = replace(settings, https_port=https_port, public_port=public_port)
     seed.seed(settings, lead_count=5)
 
     certificate, key, _password = certs.create_device(folder, "laptop")
@@ -43,12 +44,14 @@ def stack(settings, tmp_path):
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
         serialization.NoEncryption()))
 
-    server = uvicorn.Server(uvicorn.Config(create_app(settings), port=app_port,
-                                           proxy_headers=False, log_level="warning"))
-    thread = threading.Thread(target=server.run, daemon=True)
-    thread.start()
+    servers = [uvicorn.Server(uvicorn.Config(a, port=p, proxy_headers=False, log_level="warning"))
+               for a, p in ((create_app(settings), app_port),
+                            (create_public_app(settings), public_app_port))]
+    threads = [threading.Thread(target=s.run, daemon=True) for s in servers]
+    for thread in threads:
+        thread.start()
     caddy = subprocess.Popen(gateway.command(gateway.find_caddy()),
-                             env=gateway.environment(settings, folder, app_port),
+                             env=gateway.environment(settings, folder, app_port, public_app_port),
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def client(with_certificate=True, host="localhost", folder=folder):
@@ -69,8 +72,9 @@ def stack(settings, tmp_path):
     finally:
         caddy.terminate()
         caddy.wait(timeout=10)
-        server.should_exit = True
-        thread.join(timeout=10)
+        for server, thread in zip(servers, threads):
+            server.should_exit = True
+            thread.join(timeout=10)
 
 
 @pytest.mark.parametrize("host", ["localhost", "127.0.0.1"])
@@ -126,3 +130,16 @@ def test_app_listens_only_on_this_computer():
     from app import run
     import inspect
     assert 'host="127.0.0.1"' in inspect.getsource(run)
+
+
+def test_public_site_works_without_a_certificate_but_leads_nowhere(stack):
+    client, settings = stack[0](with_certificate=False), stack[1]
+    public = f"https://localhost:{settings.public_port}"
+    assert client.get(f"{public}/").status_code == 200
+    sent = client.post(f"{public}/chat", data={"contact": "+91 00000 00001", "text": "hi"})
+    assert sent.status_code == 200
+    # Naming the office site while connected to the public port changes nothing.
+    office = {"Host": f"localhost:{settings.https_port}"}
+    for path in ("/login", "/leads", "/leads/1", "/review", "/audit"):
+        for headers in ({}, office):
+            assert client.get(f"{public}{path}", headers=headers).status_code == 404

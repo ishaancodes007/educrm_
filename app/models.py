@@ -56,6 +56,68 @@ class Device(Base):
     owner: Mapped[User] = relationship(lazy="joined")
 
 
+class Interaction(Base):
+    """One item on a lead's timeline, whatever the channel."""
+    __tablename__ = "interactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(20))
+    direction: Mapped[str] = mapped_column(String(3))  # in | out
+    kind: Mapped[str] = mapped_column(String(20))  # text | template | call | video | visit | enquiry
+    body: Mapped[str] = mapped_column(String(2000))  # already scrubbed
+    status: Mapped[str] = mapped_column(String(20))
+    simulated: Mapped[bool]
+    # Keyed hash of the sender's number, for WhatsApp's 24-hour rule.
+    from_hash: Mapped[str] = mapped_column(String(64), default="")
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime]
+    actor: Mapped[User | None] = relationship(lazy="joined")
+
+
+class OptOut(Base):
+    """A student who must not be contacted, on any channel."""
+    __tablename__ = "opt_outs"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    source: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime]
+
+
+class LeadMerge(Base):
+    """lead_id was merged into into_id. The old row stays, so its number still matches."""
+    __tablename__ = "lead_merges"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    into_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    created_at: Mapped[datetime]
+
+
+class ReviewItem(Base):
+    """An inbound item that could not be matched to one lead with certainty."""
+    __tablename__ = "review_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reason: Mapped[str] = mapped_column(String(20))  # new_contact | several | conflict
+    candidates: Mapped[str] = mapped_column(String(400))  # lead IDs, comma separated
+    channel: Mapped[str] = mapped_column(String(20))
+    kind: Mapped[str] = mapped_column(String(20))
+    body: Mapped[str] = mapped_column(String(2000))  # already scrubbed
+    simulated: Mapped[bool]
+    name: Mapped[str] = mapped_column(String(100))
+    course: Mapped[str] = mapped_column(String(80))
+    city: Mapped[str] = mapped_column(String(50))
+    phone_enc: Mapped[str] = mapped_column(String(200))
+    email_enc: Mapped[str] = mapped_column(String(300))
+    wants_stop: Mapped[bool]
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # open | done
+    created_at: Mapped[datetime]
+
+
+class PublicInbox(Base):
+    """Drop box for the public website, which may insert here and read nothing."""
+    __tablename__ = "public_inbox"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payload_enc: Mapped[str] = mapped_column(String(16000))  # Fernet ciphertext of JSON
+    created_at: Mapped[datetime]
+
+
 class UserSession(Base):
     __tablename__ = "sessions"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

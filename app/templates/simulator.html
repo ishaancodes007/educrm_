@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Simulator</h1>
+<p>Play the student's side: this creates a fake incoming message or call. No real provider is connected.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if done %}<p class="ok" role="status">Received.
+  {% if lead_id %}<a href="/leads/{{ lead_id }}">Open lead {{ lead_id }}</a>{% else %}It is on the matching lead's timeline, or in the review queue.{% endif %}</p>{% endif %}
+<form method="post" action="/simulator" class="stack">
+  <label>Channel <select name="channel">{% for key, label in choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+  <label>From lead ID <input name="lead_id" inputmode="numeric" maxlength="12"></label>
+  <label>or from this number or email <input name="sender" maxlength="200" autocomplete="off"></label>
+  <label>Message, or what was said <textarea name="text" rows="3" maxlength="2000"></textarea></label>
+  <button>Simulate incoming</button>
+</form>
+<p class="muted">STOP opts the student out; START opts them back in. Web chat is real: use the public site on port {{ public_port }}.</p>
+{% endblock %}
