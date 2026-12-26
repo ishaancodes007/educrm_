@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/leads">Back to leads</a></p>
+<h1>{{ lead.name }}</h1>
+<dl>
+  <dt>Lead ID</dt><dd>{{ lead.id }}</dd>
+  <dt>Phone</dt><dd>{{ lead.phone }}</dd>
+  <dt>Email</dt><dd>{{ lead.email }}</dd>
+  <dt>Course</dt><dd>{{ lead.course }}</dd>
+  <dt>City</dt><dd>{{ lead.city }}</dd>
+  <dt>Stage</dt><dd>{{ lead.stage }}</dd>
+  <dt>Counsellor</dt><dd>{{ lead.owner }}</dd>
+  <dt>Created</dt><dd>{{ lead.created }}</dd>
+</dl>
+<p class="muted">{{ used }} of {{ limit }} different leads opened in the past hour.</p>
+{% endblock %}

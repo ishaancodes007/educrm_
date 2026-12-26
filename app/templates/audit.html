@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="{{ 'ok' if ok else 'error' }}">{{ chain }}</p>
+<table>
+  <thead><tr><th>#</th><th>Time (UTC)</th><th>User</th><th>Action</th><th>Lead</th><th>Detail</th><th>Hash</th></tr></thead>
+  <tbody>
+    {% for event, username in rows %}
+    <tr>
+      <td>{{ event.id }}</td>
+      <td>{{ event.ts[:19].replace("T", " ") }}</td>
+      <td>{% if event.actor_id %}{{ event.actor_id }} ({{ username }}){% else %}unknown{% endif %}</td>
+      <td>{{ event.action }}</td>
+      <td>{{ event.lead_id or "" }}</td>
+      <td class="detail">{{ event.detail }}</td>
+      <td><code>{{ event.hash[:10] }}</code></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="pager">
+  {% if number > 1 %}<a href="/audit?page={{ number - 1 }}">Newer</a>{% endif %}
+  <span>Page {{ number }} of {{ pages }}</span>
+  {% if number < pages %}<a href="/audit?page={{ number + 1 }}">Older</a>{% endif %}
+</p>
+{% endblock %}

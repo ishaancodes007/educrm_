@@ -1,0 +1,24 @@
+<div id="lead-table">
+  <p>{{ total }} leads</p>
+  <table>
+    <thead><tr><th>ID</th><th>Name</th><th>Course</th><th>City</th><th>Stage</th></tr></thead>
+    <tbody>
+      {% for lead in leads %}
+      <tr>
+        <td>{{ lead.id }}</td>
+        <td><a href="/leads/{{ lead.id }}">{{ lead.full_name }}</a></td>
+        <td>{{ lead.course }}</td>
+        <td>{{ lead.city }}</td>
+        <td>{{ lead.stage }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No leads.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="pager">
+    {% if number > 1 %}<a href="/leads?page={{ number - 1 }}" hx-get="/leads?page={{ number - 1 }}" hx-target="#lead-table" hx-swap="outerHTML" hx-push-url="true">Previous</a>{% endif %}
+    <span>Page {{ number }} of {{ pages }}</span>
+    {% if number < pages %}<a href="/leads?page={{ number + 1 }}" hx-get="/leads?page={{ number + 1 }}" hx-target="#lead-table" hx-swap="outerHTML" hx-push-url="true">Next</a>{% endif %}
+  </p>
+</div>
