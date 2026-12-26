@@ -1,11 +1,10 @@
 """Point 6: 30 different lead records per user per hour."""
 from dataclasses import replace
 
-from fastapi.testclient import TestClient
 
 from app.web import create_app
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, office_client
 
 
 def test_31st_different_lead_is_refused_and_logged(login, db):
@@ -49,7 +48,7 @@ def test_limit_lifts_after_an_hour(login, later):
 
 def test_limit_is_configurable(app, settings):
     small = create_app(replace(settings, view_limit_per_hour=2))
-    client = TestClient(small)
+    client = office_client(small)
     client.post("/login", data={"username": "manager", "password": PASSWORD})
     assert [client.get(f"/leads/{n}").status_code for n in (1, 2, 3)] == [200, 200, 429]
 
@@ -60,7 +59,7 @@ def test_parallel_requests_cannot_beat_the_limit(app, login):
     cookies = dict(login("manager").cookies)
 
     def open_lead(lead_id):
-        return TestClient(app, cookies=cookies).get(f"/leads/{lead_id}").status_code
+        return office_client(app, cookies=cookies).get(f"/leads/{lead_id}").status_code
 
     with ThreadPoolExecutor(8) as pool:
         codes = list(pool.map(open_lead, range(1, 46)))

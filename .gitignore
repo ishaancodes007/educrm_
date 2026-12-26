@@ -4,3 +4,10 @@
 .venv/
 __pycache__/
 .pytest_cache/
+certs/
+*.key
+*.crt
+*.pem
+*.p12
+*.pfx
+caddy.exe

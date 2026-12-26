@@ -2,9 +2,10 @@
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import audit, verify_audit
+
+from .conftest import office_client
 
 
 def raw(settings, *statements):
@@ -16,7 +17,7 @@ def raw(settings, *statements):
 
 
 def make_some_events(app, login):
-    TestClient(app).post("/login", data={"username": "manager", "password": "wrong"})
+    office_client(app).post("/login", data={"username": "manager", "password": "wrong"})
     client = login("counsellor1")
     client.get("/leads/1")
     client.get("/leads/2")  # belongs to counsellor2
@@ -39,7 +40,7 @@ def test_logins_views_and_refusals_are_recorded_by_id(app, login, db):
 
 
 def test_typed_username_is_never_stored(app, db):
-    TestClient(app).post("/login", data={"username": "9876543210", "password": "x"})
+    office_client(app).post("/login", data={"username": "9876543210", "password": "x"})
     [event] = db.events("login.failed")
     assert event.actor_id is None and event.detail == ""
 

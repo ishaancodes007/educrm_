@@ -3,11 +3,10 @@ import logging
 import re
 from pathlib import Path
 
-from fastapi.testclient import TestClient
 
 from app.protect import Protector, mask_email, mask_phone
 
-from .conftest import listed_ids
+from .conftest import listed_ids, office_client
 
 
 def secrets_of(db, settings):

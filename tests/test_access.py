@@ -1,8 +1,7 @@
 """Point 4: who can see which leads."""
 import pytest
-from fastapi.testclient import TestClient
 
-from .conftest import listed_ids
+from .conftest import listed_ids, office_client
 
 
 def all_listed(client):
@@ -50,7 +49,7 @@ def test_forbidden_and_missing_leads_look_the_same(login, db):
 
 @pytest.mark.parametrize("path", ["/leads", "/leads/1", "/audit", "/"])
 def test_nothing_without_login(app, path):
-    response = TestClient(app).get(path, follow_redirects=True)
+    response = office_client(app).get(path, follow_redirects=True)
     assert response.url.path == "/login"
 
 
@@ -86,7 +85,7 @@ def test_htmx_request_after_timeout_redirects_the_whole_page(login, later):
 
 
 def test_cross_site_post_is_refused(app):
-    response = TestClient(app).post(
+    response = office_client(app).post(
         "/login", data={"username": "manager", "password": "x"},
         headers={"Origin": "http://evil.example"},
     )

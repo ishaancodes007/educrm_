@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false}'>
+  <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"429","swap":true,"error":true},{"code":"[45]..","swap":false,"error":true}]}'>
   <title>EduCRM</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
@@ -14,7 +14,7 @@
     {% if user %}
     <nav>
       <a href="/leads">Leads</a>
-      {% if user.role == "manager" %}<a href="/audit">Audit log</a>{% endif %}
+      {% if user.role == "manager" %}<a href="/audit">Audit log</a> <a href="/devices">Devices</a>{% endif %}
       <span>{{ user.full_name }} · {{ user.role.replace("_", " ") }}{% if user.team %} · {{ user.team.name }}{% endif %}</span>
       <form method="post" action="/logout"><button>Log out</button></form>
     </nav>

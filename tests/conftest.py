@@ -5,12 +5,36 @@ from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app import clock, seed
+from app import clock, gate, seed
 from app.config import Settings
-from app.models import AuditEvent, Lead, User
+from app.models import AuditEvent, Device, Lead, User
 from app.web import create_app
 
 PASSWORD = "test-password-only-123"
+SECRET = "test-proxy-secret"
+FINGERPRINT = "a" * 64
+
+
+def gateway_headers(fingerprint=FINGERPRINT, ip="127.0.0.1", secret=SECRET):
+    """What Caddy adds to a request."""
+    return {gate.SECRET_HEADER: secret, gate.IP_HEADER: ip,
+            gate.FINGERPRINT_HEADER: fingerprint}
+
+
+def office_client(app, headers=None, **options):
+    """A client that comes through the gateway from a registered device."""
+    return TestClient(app, base_url="https://testserver",
+                      headers=gateway_headers() if headers is None else headers, **options)
+
+
+def add_device(app, fingerprint=FINGERPRINT, name="test-laptop"):
+    with app.state.sessions() as s:
+        owner = s.scalar(select(User).where(User.username == "manager"))
+        device = Device(fingerprint=fingerprint, name=name, owner_id=owner.id,
+                        status="active", created_at=clock.now())
+        s.add(device)
+        s.commit()
+        return device.id
 
 
 @pytest.fixture
@@ -19,20 +43,23 @@ def settings(tmp_path):
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
         encryption_key=Fernet.generate_key().decode(),
         hash_key="test-hash-key", audit_key="test-audit-key", demo_password=PASSWORD,
+        proxy_secret=SECRET, list_pages_per_hour=100,  # the cap has its own tests
     )
 
 
 @pytest.fixture
 def app(settings):
     seed.seed(settings)
-    return create_app(settings)
+    app = create_app(settings)
+    add_device(app)  # inserted directly, so it adds no audit event
+    return app
 
 
 @pytest.fixture
 def login(app):
     """login('counsellor1') -> a client with its own session."""
     def _login(username):
-        client = TestClient(app, follow_redirects=False)
+        client = office_client(app, follow_redirects=False)
         response = client.post("/login", data={"username": username, "password": PASSWORD})
         assert response.status_code == 303
         return client

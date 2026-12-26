@@ -18,12 +18,15 @@ class Settings:
     view_limit_per_hour: int = 30
     session_idle_minutes: int = 15
     session_max_hours: int = 8
-    cookie_secure: bool = False
+    list_pages_per_hour: int = 8
+    proxy_secret: str = ""  # empty means every request is refused
+    allowed_ips: str = "127.0.0.1,::1"
+    https_port: int = 8443
 
 
 def load_settings() -> Settings:
     load_dotenv(ROOT / ".env")
-    missing = [k for k in ("ENCRYPTION_KEY", "HASH_KEY", "AUDIT_KEY") if not os.getenv(k)]
+    missing = [k for k in ("ENCRYPTION_KEY", "HASH_KEY", "AUDIT_KEY", "PROXY_SECRET") if not os.getenv(k)]
     if missing:
         raise SystemExit(f"Missing {', '.join(missing)}. Run: python -m app.setup_env")
     return Settings(
@@ -35,5 +38,8 @@ def load_settings() -> Settings:
         view_limit_per_hour=int(os.getenv("VIEW_LIMIT_PER_HOUR", "30")),
         session_idle_minutes=int(os.getenv("SESSION_IDLE_MINUTES", "15")),
         session_max_hours=int(os.getenv("SESSION_MAX_HOURS", "8")),
-        cookie_secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        list_pages_per_hour=int(os.getenv("LIST_PAGES_PER_HOUR", "8")),
+        proxy_secret=os.environ["PROXY_SECRET"],
+        allowed_ips=os.getenv("ALLOWED_IPS", "127.0.0.1,::1"),
+        https_port=int(os.getenv("HTTPS_PORT", "8443")),
     )

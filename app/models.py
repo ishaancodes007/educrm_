@@ -44,6 +44,18 @@ class Lead(Base):
     owner: Mapped[User] = relationship()
 
 
+class Device(Base):
+    """An office computer, known by its client certificate."""
+    __tablename__ = "devices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), unique=True)  # SHA-256 of the certificate
+    name: Mapped[str] = mapped_column(String(60))
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str] = mapped_column(String(10), default="active")  # active | revoked
+    created_at: Mapped[datetime]
+    owner: Mapped[User] = relationship(lazy="joined")
+
+
 class UserSession(Base):
     __tablename__ = "sessions"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

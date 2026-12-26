@@ -1,0 +1,41 @@
+# Start with: python -m app.gateway  (it supplies the {$...} values)
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	skip_install_trust
+	# For clients that connect by IP address and so send no server name.
+	default_sni localhost
+	servers {
+		# No HTTP/3: browsers do not send client certificates over it.
+		protocols h1 h2
+		# Caddy would otherwise refuse (421) browsers that open an IP address,
+		# as they send no server name. The check guards setups with several
+		# sites of differing certificate rules; this file has exactly one.
+		strict_sni_host insecure_off
+	}
+	# Caddy's request error lines include URLs, which may hold typed input.
+	log default {
+		exclude http.log.error
+	}
+}
+
+:{$HTTPS_PORT:8443} {
+	tls "{$EDUCRM_CERTS}/server.crt" "{$EDUCRM_CERTS}/server.key" {
+		client_auth {
+			mode verify_if_given
+			trust_pool file "{$EDUCRM_CERTS}/ca.crt"
+		}
+	}
+
+	reverse_proxy 127.0.0.1:{$APP_PORT:8000} {
+		# "header_up NAME value" replaces whatever the client sent.
+		header_up X-EduCRM-Proxy-Secret "{$PROXY_SECRET}"
+		header_up X-EduCRM-Client-IP {remote_host}
+		header_up X-EduCRM-Client-Fingerprint {tls_client_fingerprint}
+	}
+
+	handle_errors {
+		respond "EduCRM gateway error {err.status_code}. Is the app running?" {err.status_code}
+	}
+}

@@ -20,6 +20,18 @@ def visible_leads(user: User):
     return query.where(false())
 
 
+def list_pages_last_hour(db: Session, user: User) -> set[str]:
+    """Different list pages ("page=N") this user opened in the past 60 minutes."""
+    cutoff = audit.timestamp(clock.now() - timedelta(hours=1))
+    details = db.scalars(select(AuditEvent.detail).where(
+        AuditEvent.actor_id == user.id,
+        AuditEvent.action == "list.view",
+        AuditEvent.ts > cutoff,
+    ))
+    # An empty page shows no records, so it does not count.
+    return {d.split(" ")[0] for d in details if not d.endswith("ids=")}
+
+
 def viewed_last_hour(db: Session, user: User) -> set[int]:
     """Different lead records this user opened in the past 60 minutes."""
     cutoff = audit.timestamp(clock.now() - timedelta(hours=1))

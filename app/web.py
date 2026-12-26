@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, Path as PathParam, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -12,10 +13,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from . import access, audit, security
+from . import access, audit, devices, gate, security
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import AuditEvent, Base, Lead, User
+from .models import AuditEvent, Base, Device, Lead, User
 from .protect import Protector, mask_email, mask_phone
 
 HERE = Path(__file__).parent
@@ -54,6 +55,7 @@ def create_app(settings: Settings) -> FastAPI:
     sessions = make_session_factory(engine)
     protector = Protector(settings.encryption_key, settings.hash_key)
     templates = Jinja2Templates(directory=HERE / "templates")
+    office = gate.Gate(settings, sessions)
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
@@ -85,8 +87,14 @@ def create_app(settings: Settings) -> FastAPI:
     @app.middleware("http")
     async def protect(request: Request, call_next):
         try:
-            if request.method not in ("GET", "HEAD") and _cross_site(request):
-                response: Response = HTMLResponse("Request refused.", status_code=403)
+            # The office gate comes first: no page, file or login without it.
+            reason, request.state.device_id = await run_in_threadpool(office.check, request.headers)
+            if reason:
+                response: Response = HTMLResponse(gate.refusal_page(reason), status_code=403)
+                if request.headers.get("hx-request"):
+                    response.headers["HX-Refresh"] = "true"  # show the reason full page
+            elif request.method not in ("GET", "HEAD") and _cross_site(request):
+                response = HTMLResponse("Request refused.", status_code=403)
             else:
                 response = await call_next(request)
         except Exception as error:  # log the type only; messages may hold data
@@ -130,7 +138,7 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()
         response = RedirectResponse("/leads", status_code=303)
         response.set_cookie(security.COOKIE, token, httponly=True, samesite="strict",
-                            secure=settings.cookie_secure)
+                            secure=True)
         return response
 
     @app.post("/logout")
@@ -161,11 +169,22 @@ def create_app(settings: Settings) -> FastAPI:
             query.with_only_columns(Lead.id, Lead.full_name, Lead.course, Lead.city, Lead.stage)
             .order_by(Lead.id).offset((number - 1) * PAGE_SIZE).limit(PAGE_SIZE)
         ).all()
+        partial = (request.headers.get("hx-request")
+                   and not request.headers.get("hx-history-restore-request"))
+        seen = access.list_pages_last_hour(db, user)
+        limit = settings.list_pages_per_hour
+        if leads and f"page={number}" not in seen and len(seen) >= limit:
+            record(db, "list.refused", actor_id=user.id, detail=f"page={number} rate_limit")
+            db.commit()
+            log.warning("List limit reached: user_id=%s", user.id)
+            text = (f"You can open {limit} different list pages per hour. "
+                    "Pages you already opened are still available.")
+            if partial:
+                return page(request, "_list_limit.html", 429, text=text)
+            return message(request, 429, "Hourly limit reached", text, user)
         record(db, "list.view", actor_id=user.id,
                detail=f"page={number} ids={','.join(str(row.id) for row in leads)}")
         db.commit()
-        partial = (request.headers.get("hx-request")
-                   and not request.headers.get("hx-history-restore-request"))
         return page(request, "_lead_table.html" if partial else "leads.html",
                     user=user, leads=leads, number=number, pages=pages, total=total)
 
@@ -224,5 +243,35 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()
         return page(request, "audit.html", user=user, rows=rows, ok=ok, chain=chain,
                     number=number, pages=max(1, -(-total // 50)))
+
+    # ---- office devices (manager only) ----
+
+    def not_manager(request, user, db):
+        record(db, "devices.refused", actor_id=user.id, detail="not_permitted")
+        db.commit()
+        return message(request, 403, "Not allowed", "Only the manager can manage devices.", user)
+
+    @app.get("/devices")
+    def device_list(request: Request, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+        if user.role != "manager":
+            return not_manager(request, user, db)
+        rows = db.scalars(select(Device).order_by(Device.id)).all()
+        db.commit()
+        return page(request, "devices.html", user=user, devices=rows,
+                    current=request.state.device_id)
+
+    @app.post("/devices/{device_id}/revoke")
+    def device_revoke(request: Request, device_id: int = PathParam(ge=1, le=MAX_ID),
+                      user: User = Depends(current_user), db: Session = Depends(get_db)):
+        if user.role != "manager":
+            return not_manager(request, user, db)
+        device = db.get(Device, device_id)
+        if device is None:
+            db.commit()
+            return message(request, 404, "Not available", "That device is not registered.", user)
+        devices.set_status(db, settings.audit_key, device, "revoked", actor_id=user.id)
+        db.commit()
+        return RedirectResponse("/devices", status_code=303)
 
     return app
