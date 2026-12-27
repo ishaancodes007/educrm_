@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import audit, clock, optout, workflow
+from . import audit, clock, notify, optout, workflow
 from .models import (Interaction, Lead, LeadMerge, OptOut, PublicInbox, ReviewExtra,
                      ReviewItem, StopFlag, User)
 from .protect import Protector
@@ -127,9 +127,10 @@ def why_not(db: Session, lead: Lead, adapter: Adapter, address: str) -> Refused 
     return None
 
 
-def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
-         channel: str, text: str = "", template: str = "") -> Interaction:
-    """Contact a lead. The caller has checked that the user may, and commits."""
+def send(db: Session, settings, protector: Protector, user: User | None, lead: Lead,
+         channel: str, text: str = "", template: str = "", automatic: bool = False) -> Interaction:
+    """Contact a lead. The caller has checked that the user may, and commits.
+    `user` is None only for automatic messages."""
     adapter = adapter_for(settings, channel)
     if adapter is None or adapter.address is None:
         raise Refused("not_outbound", "You cannot send on that channel.")
@@ -151,13 +152,17 @@ def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
         if channel == "whatsapp" and whatsapp_window_ends(db, lead) is None:
             raise Refused("outside_24h", "The student has not written on WhatsApp in the last "
                                          "24 hours. Send a template instead.")
+        if automatic:
+            kind = "automatic"
 
     status = "sending" if adapter.queued else adapter.deliver(address, body)
-    item = _add(db, lead.id, channel, "out", kind, body, status, adapter.simulated, user.id)
+    item = _add(db, lead.id, channel, "out", kind, body, status, adapter.simulated,
+                user.id if user else None)
     if adapter.queued:
         from . import mail
         mail.queue(db, settings, item)
-    audit.append(db, settings.audit_key, "channel.sent", actor_id=user.id, lead_id=lead.id,
+    audit.append(db, settings.audit_key, "channel.sent", actor_id=user.id if user else None,
+                 lead_id=lead.id,
                  detail=f"{channel} {kind} interaction={item.id}")
     return item
 
@@ -310,7 +315,7 @@ def take_in(db: Session, settings, protector: Protector, channel: str, *, phone=
     trusted    False if anyone could have claimed to be this sender
     automatic  written by a machine (out of office): shown, but it changes nothing
     """
-    trusted = channel not in WEB if trusted is None else trusted
+    trusted, new = channel not in WEB if trusted is None else trusted, False
     adapter = ADAPTERS[channel]
     phone = phone if valid_phone(phone) else ""
     email = email.strip() if valid_email(email) else ""
@@ -334,7 +339,7 @@ def take_in(db: Session, settings, protector: Protector, channel: str, *, phone=
     if reason == "new_contact" and wish != "stop" and (owner := workflow.least_busy(db)):
         lead = _new_lead(db, settings, protector, owner, phone, email, name, course, city,
                          actor_id, "allocated")
-        reason, ids = "one", [lead.id]
+        reason, ids, new = "one", [lead.id], True
 
     if wish == "stop":  # honoured at once, for everyone it could be
         for lead_id in ids:
@@ -355,6 +360,8 @@ def take_in(db: Session, settings, protector: Protector, channel: str, *, phone=
         if wish == "unsure":
             flag(db, settings, ids[0], channel, actor_id)
         workflow.student_wrote(db, ids[0])
+        if not new:  # a new student was already announced as given to the counsellor
+            notify.tell(db, db.get(Lead, ids[0]).owner_id, "replied", ids[0])
         return item
     row = ReviewItem(
         reason=reason, candidates=",".join(map(str, ids[:40])), channel=channel,
@@ -391,6 +398,8 @@ def _new_lead(db, settings, protector, owner, phone, email, name, course, city,
     workflow.reached(db, lead.id)
     audit.append(db, settings.audit_key, "lead.created", actor_id=actor_id, lead_id=lead.id,
                  detail=f"{why} owner={owner.id}")
+    if owner.id != actor_id:
+        notify.tell(db, owner.id, "assigned", lead.id)
     return lead
 
 
@@ -425,6 +434,8 @@ def attach(db: Session, settings, protector: Protector, item: ReviewItem, lead: 
     if extra:
         _said_about_self(db, settings, lead.id, item.channel, extra.age, extra.consent)
     workflow.student_wrote(db, lead.id)
+    if lead.owner_id != user.id:
+        notify.tell(db, lead.owner_id, "replied", lead.id)
     item.status = "done"
     audit.append(db, settings.audit_key, "review.attached", actor_id=user.id, lead_id=lead.id,
                  detail=f"review={item.id} interaction={row.id}")

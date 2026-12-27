@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from . import audit, lockout, security, workflow
+from . import audit, lockout, notify, security, workflow
 from .models import ROLES, Lead, StaffState, Team, User, UserSession
 from .scrub import scrub
 from .workflow import Refused
@@ -84,14 +84,18 @@ def switch_off(db: Session, settings, user: User, actor: User) -> int:
     """Sign the person out for good and share their students in the same team."""
     state_of(db, user).active = False
     db.flush()  # so the sharing below skips them
+    moved = {}
     leads = db.scalars(select(Lead).where(Lead.owner_id == user.id).order_by(Lead.id)).all()
     for lead in leads:
         owner = workflow.least_busy(db, user.team_id)
         if owner is None:
             raise Refused("no_counsellor", "Nobody else in the team can take over these "
                                            "students. Add another counsellor to it first.")
-        workflow.reassign(db, settings, actor, lead, owner.id)
+        workflow.reassign(db, settings, actor, lead, owner.id, tell=False)
+        moved[owner.id] = moved.get(owner.id, 0) + 1
         db.flush()
+    for owner_id, count in moved.items():  # one line, not one for each student
+        notify.tell(db, owner_id, "moved", extra=str(count))
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     audit.append(db, settings.audit_key, "staff.switched_off", actor_id=actor.id,
                  detail=f"user={user.id}")

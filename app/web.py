@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               lockout, mail, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
+               automatic, lockout, mail, notify, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Lead, LeadDetail, User
@@ -46,7 +46,7 @@ DENIED = {
     "lead.refused": "Student record refused", "list.refused": "Student list refused",
     "audit.refused": "Audit log refused", "devices.refused": "Security page refused",
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
-    "workflow.refused": "Change refused", "staff.refused": "Staff page refused",
+    "workflow.refused": "Change refused", "staff.refused": "Staff page refused", "automatic.refused": "Automatic messages refused",
 }
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
@@ -89,13 +89,16 @@ def create_app(settings: Settings) -> FastAPI:
     office = gate.Gate(settings, sessions)
 
     postman = mail.Worker(sessions, settings, protector) if settings.email_on else None
+    minute = automatic.Worker(sessions, settings, protector)
 
     @asynccontextmanager
     async def background(_app):
         """Runs with the real server only; tests call the workers' functions themselves."""
         if postman:
             postman.start()
+        minute.start()
         yield
+        minute.stop()
         if postman:
             postman.stop()
 
@@ -112,7 +115,7 @@ def create_app(settings: Settings) -> FastAPI:
         context |= {"device": getattr(request.state, "device_name", ""),
                     "mark": event and {"code": trace.code(settings.audit_key, event.id),
                                        "when": words.when(datetime.fromisoformat(event.ts))},
-                    "path": request.url.path, "office": settings.office_name}
+                    "path": request.url.path, "unread": getattr(request.state, "unread", 0), "office": settings.office_name}
         return templates.TemplateResponse(request, name, context, status_code=status)
 
     def message(request, status, title, text, user=None):
@@ -131,6 +134,8 @@ def create_app(settings: Settings) -> FastAPI:
             db.commit()
             raise NotLoggedIn("/password")
         channels.collect_public(db, settings, protector)  # new website messages
+        request.state.unread = notify.unread(db, user)
+        db.commit()
         return user
 
     def current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -314,6 +319,9 @@ def create_app(settings: Settings) -> FastAPI:
                                   limit_text=text)
             return None, message(request, 429, "Hourly limit reached", text, user)
         record_view(request, db, "lead.view", user, lead.id)
+        notify.opened(db, user, lead.id)
+        db.flush()
+        request.state.unread = notify.unread(db, user)
         return lead, None
 
     def queue_of(db, user, seen=None):
@@ -460,6 +468,6 @@ def create_app(settings: Settings) -> FastAPI:
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
         polling_user=polling_user, postman=postman, queue=queue_of, list_rows=list_rows)
-    for routes in (home, channel_routes, workflow_routes, staff):
+    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic):
         routes.add(app, crm)
     return app

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Automatic messages are {{ "on" if on else "off" }}</h1><p class="muted">{% if on %}The rules marked On below send by themselves.{% else %}Nothing goes out by itself, whatever the rules below say.{% endif %}</p></div>
+    <form method="post" action="/automatic"><input type="hidden" name="name" value="all">{% if on %}<button class="danger">Turn all off</button>{% else %}<input type="hidden" name="on" value="1"><button class="main">Turn messages on</button>{% endif %}</form></div>
+  <section>
+    <h2>Rules</h2>
+    <table>
+      <thead><tr><th>Rule</th><th>What the student gets</th><th class="n">Sent in 7 days</th><th>State</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rules %}<tr><td><strong>{{ r.title }}</strong><br><span class="muted">{{ r.when }}</span></td><td class="words">{{ r.text }}</td><td class="n">{{ r.sent }}</td><td>{{ "On" if r.on else "Off" }}</td>
+          <td><form method="post" action="/automatic"><input type="hidden" name="name" value="{{ r.key }}">{% if not r.on %}<input type="hidden" name="on" value="1">{% endif %}<button aria-label="Turn {{ "off" if r.on else "on" }}: {{ r.title }}">Turn {{ "off" if r.on else "on" }}</button></form></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Limits that always apply</h2>
+    <p>Only to students who agreed to be contacted. Never after an opt-out, or to an under-18 without a guardian's consent.</p>
+    <p>Between 10 am and 7 pm, at most one a day and three a week for each student. Only the thanks for a new enquiry may go at any hour.</p>
+    <p>If the student wrote to us after the message became due, nothing is sent and the counsellor is told instead.</p>
+    <p class="muted">{% if real_email %}Email is real, for the addresses on the server's list. WhatsApp and SMS are simulated.{% else %}Email, WhatsApp and SMS are simulated on this server.{% endif %}</p>
+  </section>
+</div>
+{% endblock %}

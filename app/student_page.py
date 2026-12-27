@@ -32,7 +32,7 @@ def timeline(db, lead, first, after=None):
             "id": item.id, "time": words.at(item.created_at), "channel": item.channel,
             "label": channels.ADAPTERS[item.channel].label, "direction": item.direction,
             "who": f"noted by {actor}" if item.kind == "visit" and actor
-            else f"from {first}" if item.direction == "in" else f"by {actor}",
+            else f"from {first}" if item.direction == "in" else "sent automatically" if item.kind == "automatic" else f"by {actor}",
             "template": item.kind == "template", "body": item.body, "simulated": item.simulated,
             "unverified": item.channel in channels.WEB or (
                 item.channel == "email" and item.direction == "in" and not item.simulated

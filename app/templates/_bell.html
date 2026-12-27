@@ -1,0 +1,1 @@
+<a href="/notifications" id="bell" data-unread="{{ unread }}"{% if here %} aria-current="page"{% endif %} hx-get="/notifications/count?seen={{ unread }}&amp;here={{ here }}" hx-trigger="every 15s" hx-swap="outerHTML">Notifications{% if unread %}<strong class="count">{{ unread }}<span class="hidden"> unread</span></strong>{% endif %}</a>

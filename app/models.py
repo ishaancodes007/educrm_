@@ -103,6 +103,37 @@ class MailItem(Base):
     verified: Mapped[bool]  # it answers a message that we sent to this very address
 
 
+class AutoSent(Base):
+    """One automatic message, or the decision not to send it. The key makes it happen once."""
+    __tablename__ = "auto_sent"
+    once: Mapped[str] = mapped_column(String(80), primary_key=True)
+    rule: Mapped[str] = mapped_column(String(20))
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"))
+    result: Mapped[str] = mapped_column(String(20))  # sent | handed over
+    created_at: Mapped[datetime]
+
+
+class AgreedPlan(Base):
+    """A day that a person chose for the next call or visit, not one the system filled in."""
+    __tablename__ = "agreed_plans"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    on: Mapped[date]
+    at: Mapped[datetime]
+
+
+class StaffNotice(Base):
+    """A notification for one member of staff."""
+    __tablename__ = "staff_notices"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id"))
+    extra: Mapped[str] = mapped_column(String(100))
+    once: Mapped[str | None] = mapped_column(String(100), unique=True)
+    created_at: Mapped[datetime]
+    read_at: Mapped[datetime | None]
+
+
 class SystemState(Base):
     """Small facts about this installation, such as how far the inbox has been read."""
     __tablename__ = "system_state"

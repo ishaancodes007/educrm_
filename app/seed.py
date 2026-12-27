@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from sqlalchemy import delete, func, select
 
-from . import clock
+from . import automatic, clock
 from .channels import ADAPTERS
 from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
@@ -113,6 +113,8 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
             add_talk(db, protector, rng)
             add_stories(db)
             db.add(SystemState(name="demo_data", value=1))
+            for name in ("all", "enquiry", "missed_call"):  # off in a new office
+                automatic.switch(db, settings, name, True)
             student = db.get(Lead, settings.email_test_student)
             mine = [a for a in settings.email_allowlist if a != "*"]
             if student and mine:  # the owner's own address, from .env

@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, attention, audit, channels, clock, mail, today, watch, words, workflow
+from . import access, attention, audit, automatic, channels, clock, mail, today, watch, words, workflow
 from .models import Device, Interaction, Lead, LeadDetail, StageSince, SystemState, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
@@ -44,7 +44,7 @@ def add(app: FastAPI, crm) -> None:
         asked, waits = {}, {}
         items = db.execute(
             access.visible_leads(user).join(Interaction, Interaction.lead_id == Lead.id)
-            .where(Interaction.channel != "walkin")
+            .where(Interaction.channel != "walkin", Interaction.kind != "automatic")
             .with_only_columns(Lead.id, Lead.owner_id, Interaction.direction,
                                Interaction.created_at)
             .order_by(Interaction.created_at, Interaction.id))
@@ -125,6 +125,7 @@ def add(app: FastAPI, crm) -> None:
         held = db.scalar(access.visible_leads(user).join(LeadDetail, LeadDetail.lead_id == Lead.id)
                          .where(Lead.stage.in_(workflow.OPEN), workflow.held_sql())
                          .with_only_columns(func.count()))
+        messages = automatic.state(db)
         ok, _count, _head, chain = audit.verify(db, settings.audit_key)
         found, unusual = sources(db, user), watch.unusual(db)
         db.commit()
@@ -132,6 +133,7 @@ def add(app: FastAPI, crm) -> None:
             request, "home_manager.html", user=user, teams=rows, everyone=everyone, funnel=funnel,
             busiest=max(workflow.OPEN, key=lambda s: here[s]), new=new, before=before, held=held,
             sources=found, findings=findings, demo=demo, reviews=reviews, email=email_state(),
+            messages=messages,
             unusual=len(unusual), ok=ok, chain=chain,
             devices=dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all()))
 
@@ -156,6 +158,8 @@ def add(app: FastAPI, crm) -> None:
         return crm.message(request, 429, "Hourly limit reached",
                            f"You can open {settings.list_pages_per_hour} different lists of students "
                            "per hour. Lists you already opened are still available.", user)
+
+    crm.limited = limited  # other pages with student names use it too
 
     @app.get("/pipeline")
     def pipeline(request: Request, user: User = Depends(crm.current_user),

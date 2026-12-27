@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Notifications</h1><p class="muted">Newest first. Opening this page marks them as read.</p></div></div>
+  <div id="popups" class="bar" hidden><span id="popups-text">EduCRM can also show a small pop-up on this computer. It says only that something is new, never a student's name.</span> <button id="popups-allow">Allow pop-ups</button></div>
+  <section class="marked">
+    {% include "_mark.html" %}
+    <div class="rows">
+      {% for n in notices %}<div class="row"><span class="margin">{{ n.when }}</span><span class="body">{% if n.new %}<strong>New.</strong> {% endif %}{{ n.text[0] }}{% if n.id %}<a href="/leads/{{ n.id }}">{{ n.name | scrub }}</a>{% endif %}{{ n.text[2] }}{% if n.office %} <a href="/devices">Open Security</a>{% endif %}</span></div>
+      {% else %}<div class="row"><span class="margin">Now</span><p class="body">{% if user.role == "counsellor" %}Nothing yet. You will see here when a student writes, is given to you, or becomes late.{% else %}Nothing yet.{% if user.role == "manager" %} You will see here when a computer is refused or someone views students in an unusual way.{% endif %}{% endif %}</p></div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

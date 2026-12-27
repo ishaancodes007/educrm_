@@ -39,6 +39,7 @@
         <tr><td>Audit log</td><td><a href="/audit"{% if not ok %} class="red"{% endif %}>{{ chain }}</a></td></tr>
         <tr><td>Unusual viewing in the past day</td><td><a href="/devices"{% if unusual %} class="red"{% endif %}>{{ unusual }} {{ "person" if unusual == 1 else "people" }}</a></td></tr>
         <tr><td>Email</td><td{% if email[1] %} class="red"{% endif %}>{{ email[0] }}</td></tr>
+        <tr><td>Automatic messages</td><td><a href="/automatic">{{ messages }}</a></td></tr>
         <tr><td>Office computers</td><td><a href="/devices">{{ devices.get("active", 0) }} active, {{ devices.get("revoked", 0) }} revoked</a></td></tr>
       </tbody></table>
     </section>

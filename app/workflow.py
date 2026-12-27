@@ -5,8 +5,8 @@ from sqlalchemy import ColumnElement, Integer, and_, cast, func, select, update
 from sqlalchemy.orm import Session
 
 from . import audit, clock
-from .models import (AuditEvent, ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, StageSince,
-                     StaffState, User)
+from .models import (AgreedPlan, AuditEvent, ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge,
+                     StageSince, StaffNotice, StaffState, User)
 from .scrub import MAX_TEXT, scrub
 
 STAGES = ("New", "Contacted", "Counselled", "Applied", "Paid", "Enrolled", "Dropped")
@@ -86,8 +86,9 @@ def reached(db: Session, lead_id: int, at: datetime | None = None) -> None:
 # ---- stage and next action ----
 
 def set_stage(db: Session, settings, user: User, lead: Lead, stage: str,
-              next_on: date | None = None) -> None:
-    """Move a lead. Open stages get a next-action date; closed ones have none."""
+              next_on: date | None = None, agreed: bool | None = None) -> None:
+    """Move a lead. Open stages get a next-action date; closed ones have none.
+    `agreed`: whether a person chose the date; by default, whenever one is given."""
     if stage not in STAGES:
         raise Refused("bad_stage", "Choose a stage from the list.")
     row, today = details(db, lead.id), clock.today()
@@ -95,6 +96,8 @@ def set_stage(db: Session, settings, user: User, lead: Lead, stage: str,
         raise Refused("bad_date", "The next action must be between today and a year from now.")
     if stage in OPEN:
         row.next_on = next_on or max(row.next_on or today, today + timedelta(days=2))
+        if agreed or next_on and agreed is None:
+            db.merge(AgreedPlan(lead_id=lead.id, on=row.next_on, at=clock.now()))
     else:
         row.next_on = None
     if stage != lead.stage:
@@ -121,7 +124,8 @@ def call_outcome(db: Session, settings, user: User, lead: Lead, outcome: str, no
     if call is None:
         raise Refused("no_call", "There is no call waiting for an outcome.")
     usual_stage, usual_date = effect(lead.stage, outcome)
-    set_stage(db, settings, user, lead, stage or usual_stage, next_on or usual_date)
+    set_stage(db, settings, user, lead, stage or usual_stage, next_on or usual_date,
+              agreed=next_on is not None or outcome == "call_back")
     call.status = OUTCOMES[outcome][0]
     if note := scrub(note):
         call.body = f"{call.body} {note}".strip()[:MAX_TEXT]
@@ -172,7 +176,8 @@ def counsellors(db: Session, user: User) -> list[User]:
     return list(db.scalars(query))
 
 
-def reassign(db: Session, settings, user: User, lead: Lead, owner_id: int) -> None:
+def reassign(db: Session, settings, user: User, lead: Lead, owner_id: int,
+             tell: bool = True) -> None:
     owner = next((c for c in counsellors(db, user) if c.id == owner_id), None)
     if owner is None:
         raise Refused("bad_owner", "Choose one of your counsellors.")
@@ -180,6 +185,9 @@ def reassign(db: Session, settings, user: User, lead: Lead, owner_id: int) -> No
         audit.append(db, settings.audit_key, "lead.reassigned", actor_id=user.id, lead_id=lead.id,
                      detail=f"from={lead.owner_id} to={owner.id}")
         lead.owner_id, lead.team_id = owner.id, owner.team_id
+        if tell:
+            db.add(StaffNotice(user_id=owner.id, kind="assigned", lead_id=lead.id, extra="",
+                               created_at=clock.now()))
 
 
 # ---- age and consent ----

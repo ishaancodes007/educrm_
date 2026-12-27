@@ -414,3 +414,31 @@ Limits: one mailbox for the office. Mail that Gmail puts in Spam is not read.
 
 Limits: money questions are found by word (English, Hindi, Marathi), so an unusual spelling
 is missed. Public holidays count as working days.
+
+## Stage 6, part D: automatic messages and notifications, done
+
+- `app/automatic.py`: four rules with their wording on the manager's **Automatic messages**
+  page (linked from Overview). Off in a new office. The demo data has "Enquiry received"
+  and "Call not answered" on.
+- A background check runs every minute inside the CRM process. It also brings in website
+  enquiries when nobody is signed in.
+- Once only: the key for rule, student and occasion is stored in the same transaction as
+  the message. Switching a rule on counts from that moment, so it never writes to old
+  students.
+- Before each message: consent on record, no opt-out, no message that may be a request to
+  stop, no guardian hold, 10:00 to 19:00 IST, at most one a day and three a week, and the
+  WhatsApp 24-hour rule. It goes through the same `send` as a counsellor's message.
+- If the student wrote after the message became due, nothing goes and the counsellor is
+  told. The timeline says "sent automatically". Automatic messages do not count as our
+  first response or as an answer.
+- **Notifications** in the menu with an unread count: a student wrote, was given to you, or
+  is a day late; for the manager, refused computers and unusual viewing. The page counts
+  as a list page. Pop-ups only if allowed on that computer, with no name in them.
+- 526 tests pass on Linux (27 new). A Chromium run switched pop-ups on and got one 14
+  seconds after a student wrote. The browser's own permission box was replaced by a
+  stand-in there, so real pop-ups are **not tested**.
+
+Choices: the reminder for tomorrow goes only if a person chose the day or the student
+asked for a call back, because most next-action dates are filled in by the system. A
+course typed on the website is repeated only if we offer it, so nobody can make EduCRM
+send their words. A new enquiry is thanked at any hour only in its first 15 minutes.

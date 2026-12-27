@@ -38,7 +38,7 @@ def fetch(db: Session, user: User, before) -> dict:
     who need attention; a team lead sees them as findings instead."""
     urgent = attention.find(db, user) if user.role == "counsellor" else []
     last = (select(Interaction.lead_id, func.max(Interaction.id).label("id"))
-            .group_by(Interaction.lead_id).subquery())
+            .where(Interaction.kind != "automatic").group_by(Interaction.lead_id).subquery())
     due = (access.visible_leads(user).join(LeadDetail, LeadDetail.lead_id == Lead.id)
            .where(Lead.stage.in_(workflow.OPEN), LeadDetail.next_on < before))
     today = clock.today()

@@ -38,5 +38,5 @@ def unusual(db: Session) -> list[dict]:
             times = stopped[person.id]
             why.append(f"Hit the hourly limit {'once' if times == 1 else f'{times} times'}.")
         if why:
-            found.append({"who": person.full_name, "why": " ".join(why)})
+            found.append({"id": person.id, "who": person.full_name, "why": " ".join(why)})
     return found

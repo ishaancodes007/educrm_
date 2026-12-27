@@ -24,6 +24,7 @@
       {{ tab("/walkin", "Walk-in") }}
       {% if user.role != "counsellor" %}{{ tab("/review", "Review queue") }}{% endif %}
       {% if user.role == "manager" %}{{ tab("/staff", "Staff") }}{{ tab("/devices", "Security", "/devices/") }}{{ tab("/audit", "Audit log") }}{% endif %}
+      {% set here = 1 if path == "/notifications" else 0 %}{% include "_bell.html" %}
       {% if simulator %}<a class="demo" href="/simulator"{% if path == "/simulator" %} aria-current="page"{% endif %}>Demo tool: simulator</a>{% endif %}
     </nav>
     <span class="muted narrow">{{ device }}, registered</span>
