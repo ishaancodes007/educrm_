@@ -535,6 +535,9 @@ What went wrong, and what changed:
 Finish: `README.md`, `DEMO.md`, `SECURITY.md` (one page) and `COSTS.csv` are up to date. The
 break-in test has 13 attacks, now with password guessing and an AI that obeys the attacker.
 
-**Not done, needs the owner's computer:** speed there, its memory and graphics card,
-Windows, a real Gmail account, a real browser pop-up, and the five owner's tests in
-`PLAN.md`.
+On the owner's Windows laptop (12 GB of memory, gemma4 e2b q4_K_M): the first draft took
+over a minute, while the model was loading. The next one took 3 to 4 seconds, as reported
+by the owner. Press **Draft a reply** once before a demo.
+
+**Not done, needs the owner's computer:** its graphics card, a real Gmail account, a real
+browser pop-up, and the five owner's tests in `PLAN.md`.
