@@ -1,0 +1,21 @@
+<section id="promises">
+  <h2>Promises</h2>
+  {% for p in promises %}
+  <div class="promise">
+    <p>{% if p.what %}{{ p.what }}{% if p.amount %} of {{ p.amount }}{% endif %}: {% elif p.amount %}{{ p.amount }}: {% endif %}{{ p.text | scrub }}</p>
+    <p class="muted"><strong{% if not p.agreed %} class="red"{% endif %}>{{ p.state | capitalize }}</strong>, {{ p.ends }}. By {{ p.by }}{% if p.decided %}, decided by {{ p.decided }}{% endif %}.</p>
+    {% if p.may_decide %}<form method="post" action="/leads/{{ s.id }}/promises/{{ p.id }}" class="line"><button name="answer" value="approved">Approve promise</button><button name="answer" value="refused">Refuse promise</button></form>{% endif %}
+  </div>
+  {% else %}<p class="muted">Nothing promised to {{ s.first | scrub }} so far.</p>{% endfor %}
+  <details>
+    <summary>Record a promise</summary>
+    <form method="post" action="/leads/{{ s.id }}/promises" class="fields">
+      <label>Kind <select name="kind">{% for key, label in promise_kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>What was promised <input name="text" required maxlength="200" autocomplete="off"></label>
+      <label>Amount in rupees <input name="amount" inputmode="numeric" maxlength="12" autocomplete="off"></label>
+      <label>It ends on <input type="date" name="ends" min="{{ today }}" required></label>
+      <button>Save promise</button>
+      <p class="muted">A discount or fee waiver waits for a team lead. Do not tell the student it is agreed before that.</p>
+    </form>
+  </details>
+</section>

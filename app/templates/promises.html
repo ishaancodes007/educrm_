@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>{{ promises | length }} {{ "promise waits" if promises | length == 1 else "promises wait" }} for a decision</h1><p class="muted">Open the student to read the conversation, then approve or refuse. You cannot decide about your own.</p></div></div>
+  <section class="marked">
+    {% include "_mark.html" %}
+    <table class="register">
+      <thead><tr><th>Since</th><th>Student</th><th>Promise</th><th class="n">Rupees</th><th>Ends</th><th>Course</th><th>Recorded by</th></tr></thead>
+      <tbody>{% for p in promises %}<tr><td>{{ p.made }}</td><td><a href="/leads/{{ p.id }}#promises">{{ p.name | scrub }}</a></td><td>{{ p.what }}: {{ p.text | scrub }}</td><td class="n">{{ p.amount }}</td><td>{{ p.ends }}</td><td>{{ p.course }}</td><td>{{ p.by }}</td></tr>
+      {% else %}<tr><td></td><td colspan="6">Nothing to decide. A discount or fee waiver appears here when a counsellor records it.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

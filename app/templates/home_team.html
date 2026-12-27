@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="sheet">
-  <div class="head"><div><h1>{{ user.team.name }}: {{ queue.total }} late</h1><p class="muted">Counsellors with the most late students come first.</p></div><p><a href="/review">Review queue: {{ reviews }} open</a></p></div>
+  <div class="head"><div><h1>{{ user.team.name }}: {{ queue.total }} late</h1><p class="muted">Counsellors with the most late students come first.</p></div><p><a href="/promises">Promises to decide: {{ promises }}</a><br><a href="/review">Review queue: {{ reviews }} open</a></p></div>
   {% include "_findings.html" %}
   <section>
     <table>

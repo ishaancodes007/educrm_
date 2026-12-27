@@ -18,6 +18,9 @@ STUDENT = {  # about one student: {name}
     "replied": "{name} wrote to us.",
     "assigned": "{name} was given to you.",
     "late": "{name} should have been contacted by yesterday.",
+    "promise": "A promise to {name} waits for your decision.",
+    "promise_approved": "Your promise to {name} was approved.",
+    "promise_refused": "Your promise to {name} was refused. Please tell them.",
     "held_back": "No automatic message went to {name}, because they had written to us. Please answer.",
 }
 OTHER = {  # about the office: {extra}

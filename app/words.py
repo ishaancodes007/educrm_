@@ -56,3 +56,12 @@ def first_name(full_name: str) -> str:
     """For button labels. Initials alone would read oddly, so then the full name."""
     first = full_name.split(" ")[0]
     return full_name if len(first) < 3 or first.endswith(".") or first.startswith("[") else first
+
+
+def rupees(amount: int) -> str:
+    """Indian grouping: 1,10,000"""
+    text = str(amount)
+    head, tail = text[:-3], text[-3:]
+    while head:
+        head, tail = head[:-2], f"{head[-2:]},{tail}"
+    return tail

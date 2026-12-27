@@ -134,6 +134,22 @@ class StaffNotice(Base):
     read_at: Mapped[datetime | None]
 
 
+class GivenPromise(Base):
+    """What somebody promised a student. Discounts and waivers wait for a decision."""
+    __tablename__ = "given_promises"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    text: Mapped[str] = mapped_column(String(200))
+    amount: Mapped[int | None]
+    ends_on: Mapped[date]
+    state: Mapped[str] = mapped_column(String(10), index=True)  # none, waiting, approved, refused
+    made_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    made_at: Mapped[datetime]
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None]
+
+
 class SheetItem(Base):
     """One fact on the course sheet. An empty course name means it is for every course."""
     __tablename__ = "sheet_items"

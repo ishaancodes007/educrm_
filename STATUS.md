@@ -489,3 +489,16 @@ a figure can get through, so a person reads each draft.
 - Usage is unchanged. The provider bills a call from the moment it is answered, so the
   sheet now says that the 40 calls a day are answered ones.
 - Not known: how fast the model is on that server. Owner: open each price link.
+
+## Stage 6, part H: promise register, done
+
+- On the student page a counsellor records a promise: what, the amount and the end date.
+  A discount or fee waiver is marked **not approved** until a team lead or the manager
+  approves it. Nobody can approve their own. The maker is told the answer.
+- "Something else" needs no approval, but a text that mentions a discount, waiver or
+  scholarship there is treated as a discount.
+- Team leads have a list of promises to decide. It counts towards the hourly list limit.
+- An AI summary ends with the promises on record. Code adds them, so the model cannot
+  change or approve one.
+- Limit: the register shows what was recorded. It cannot know what was said on a call.
+- 628 tests pass on Linux.

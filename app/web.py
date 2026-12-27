@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               ai, automatic, costs, lockout, mail, notify, security, sheet, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
+               ai, automatic, costs, given, lockout, mail, notify, security, sheet, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Lead, LeadDetail, SystemState, User
@@ -48,6 +48,7 @@ DENIED = {
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
     "workflow.refused": "Change refused", "staff.refused": "Staff page refused", "automatic.refused": "Automatic messages refused",
     "courses.refused": "Course sheet refused", "costs.refused": "Cost calculator refused",
+    "promises.refused": "Promises refused",
 }
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
@@ -343,7 +344,8 @@ def create_app(settings: Settings) -> FastAPI:
             "timeline": student_page.timeline(db, lead, student["first"], after),
             "counsellors": [(c.id, c.full_name) for c in workflow.counsellors(db, user)],
             "consent_kinds": workflow.CONSENTS, "way": workflow.way, "stages": workflow.STAGES,
-            "ai": bool(settings.ai_model),
+            "ai": bool(settings.ai_model), "promise_kinds": given.KINDS,
+            "promises": given.described(db, user, lead.id),
             "adapters": channels.ADAPTERS, "templates": channels.TEMPLATES,
         }
 
@@ -477,6 +479,6 @@ def create_app(settings: Settings) -> FastAPI:
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
         polling_user=polling_user, postman=postman, is_demo=is_demo, queue=queue_of, list_rows=list_rows)
-    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic, sheet, ai, costs):
+    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic, sheet, given, ai, costs):
         routes.add(app, crm)
     return app

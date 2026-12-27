@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, attention, audit, automatic, channels, clock, mail, today, watch, words, workflow
+from . import access, attention, audit, automatic, channels, clock, given, mail, today, watch, words, workflow
 from .models import Device, Interaction, Lead, LeadDetail, StageSince, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
@@ -94,6 +94,7 @@ def add(app: FastAPI, crm) -> None:
 
         reviews = len(access.open_reviews(db, user))
         findings = attention.findings(db, user, attention.find(db, user))
+        promises = len(db.execute(given.waiting(db, user).with_only_columns(Lead.id)).all())
         demo = crm.is_demo(db)
         if user.role == "team_lead":
             queue = today.queue(db, settings, user, clock.today())
@@ -105,7 +106,7 @@ def add(app: FastAPI, crm) -> None:
             db.commit()
             return crm.page(request, "home_team.html", user=user, queue=queue, table=rows,
                             findings=findings, demo=demo,
-                            stages=workflow.STAGES, counsellors=people, reviews=reviews)
+                            stages=workflow.STAGES, counsellors=people, reviews=reviews, promises=promises)
 
         teams = [(t.id, t.name) for t in db.scalars(select(Team).order_by(Team.id))]
         rows = list(table(db, user, Lead.team_id, teams).values())
@@ -132,7 +133,7 @@ def add(app: FastAPI, crm) -> None:
         return crm.page(
             request, "home_manager.html", user=user, teams=rows, everyone=everyone, funnel=funnel,
             busiest=max(workflow.OPEN, key=lambda s: here[s]), new=new, before=before, held=held,
-            sources=found, findings=findings, demo=demo, reviews=reviews, email=email_state(),
+            sources=found, findings=findings, demo=demo, reviews=reviews, promises=promises, email=email_state(),
             messages=messages,
             unusual=len(unusual), ok=ok, chain=chain,
             devices=dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all()))

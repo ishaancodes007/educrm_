@@ -1,6 +1,6 @@
 <div class="ai" id="ai"{% if job and job.state == "working" %} hx-get="/ai/{{ key }}" hx-trigger="load delay:1500ms" hx-swap="outerHTML"{% endif %} aria-live="polite">
   {% if job and job.state == "done" and job.lines %}
-  <ul>{% for line in job.lines %}<li><strong>{{ line.label }}:</strong> {{ line.text }} <a href="#item-{{ line.id }}">{{ line.day }}</a></li>{% endfor %}</ul>
+  <ul>{% for line in job.lines %}<li><strong>{{ line.label }}:</strong> {{ line.text }} <a href="#item-{{ line.id }}">{{ line.day }}</a></li>{% endfor %}{% for text in job.promises %}<li><strong>Promise on record:</strong> {{ text | scrub }} <a href="#promises">Promises</a></li>{% endfor %}</ul>
   {% elif job and job.state == "done" %}
   <p data-draft="{{ job.text }}"><strong>Draft by AI, not sent.</strong> <span id="ai-where">Check every fact, change what you like, then send it yourself.</span></p>
   {% elif job and job.state == "failed" %}<p>{{ job.error }}</p>{% endif %}

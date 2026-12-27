@@ -36,6 +36,7 @@
       <table><tbody>
         <tr><td>Under-18s waiting for a guardian</td><td>{{ held }}</td></tr>
         <tr><td>Messages to sort</td><td><a href="/review">{{ reviews }} open</a></td></tr>
+        <tr><td>Promises to decide</td><td><a href="/promises">{{ promises }} waiting</a></td></tr>
         <tr><td>Audit log</td><td><a href="/audit"{% if not ok %} class="red"{% endif %}>{{ chain }}</a></td></tr>
         <tr><td>Unusual viewing in the past day</td><td><a href="/devices"{% if unusual %} class="red"{% endif %}>{{ unusual }} {{ "person" if unusual == 1 else "people" }}</a></td></tr>
         <tr><td>Email</td><td{% if email[1] %} class="red"{% endif %}>{{ email[0] }}</td></tr>

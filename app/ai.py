@@ -19,7 +19,7 @@ from fastapi import Depends, FastAPI, Form, Path, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import access, ai_check, audit, channels, sheet, words
+from . import access, ai_check, audit, channels, given, sheet, words
 from .models import Lead, User
 from .scrub import scrub
 
@@ -281,7 +281,8 @@ def add(app: FastAPI, crm) -> None:
         audit.append(db, settings.audit_key, "ai.used", actor_id=user.id, lead_id=lead.id, detail=kind)
         db.commit()
         key = helper.start(user.id, lead.id, kind, talk, facts)
-        return crm.page(request, "_ai.html", lead_id=lead.id, key=key, job=helper.get(key))
+        return crm.page(request, "_ai.html", lead_id=lead.id, key=key,
+                        job=helper.get(key) | {"state": "working"})  # the page asks for the result
 
     @app.get("/ai/{key}")
     def result(request: Request, key: str = Path(max_length=40),
@@ -293,5 +294,7 @@ def add(app: FastAPI, crm) -> None:
             db.commit()
             return crm.page(request, "_ai.html", lead_id=0,
                             job={"state": "failed", "error": "This result is gone. Ask again."})
+        if job["kind"] == "summary" and job["state"] == "done":
+            job["promises"] = given.summary_lines(db, user, job["lead_id"])
         db.commit()
         return crm.page(request, "_ai.html", lead_id=job["lead_id"], key=key, job=job)

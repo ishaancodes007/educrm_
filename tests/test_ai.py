@@ -291,3 +291,13 @@ def test_another_course_only_if_they_name_it(settings):
 @pytest.mark.parametrize("gb,name", [(4, "qwen3.5:2b"), (7.8, "qwen3.5:4b"), (15.7, "gemma4:e2b")])
 def test_model_by_memory(gb, name):
     assert ai_setup.choose(gb)[0] == name and ai_setup.memory_gb() > 0.5
+
+
+def test_promises_are_added_by_code_and_marked(login, talk, model):
+    talk(("in", "What are the fees?"))
+    client = login("counsellor1")
+    client.post("/leads/1/promises", data={"kind": "discount", "text": "Sibling", "amount": "20000",
+                                           "ends": str(clock.today())})
+    model.answer = {"lines": [{"kind": "wants", "text": "Wants the fees", "item": 1}]}
+    page = ask(client, "summary")
+    assert "Discount ₹20,000: Sibling" in page and "(not approved)" in page

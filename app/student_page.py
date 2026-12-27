@@ -14,6 +14,7 @@ DONE = {
     "video": "Video call placed.", "call": "Call placed.", "walkin": "Visit saved.",
     "outcome": "Call saved.", "stage": "Plan saved.", "age": "Age saved.",
     "consent": "Permission saved.", "reassign": "Student reassigned.",
+    "promise": "Promise saved.", "decided": "Decision saved. The counsellor is told.",
 }
 
 

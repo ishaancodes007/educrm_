@@ -219,6 +219,10 @@ td.words { max-width: 52ch; }
 .sheet-table textarea { width: 100%; }
 .sheet-table td { vertical-align: top; }
 
+/* ---- promises ---- */
+.promise { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.promise p { margin: 0 0 4px; overflow-wrap: anywhere; }
+
 /* ---- the students' page ---- */
 .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; padding: 32px 24px; }
 .ask h1 { font-size: 34px; line-height: 40px; }

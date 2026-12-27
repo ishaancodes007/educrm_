@@ -9,7 +9,7 @@ from . import automatic, clock, sheet
 from .channels import ADAPTERS
 from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
-from .models import (Base, ConsentRecord, Interaction, Lead, LeadDetail, StageSince, StopFlag,
+from .models import (Base, ConsentRecord, Interaction, Lead, LeadDetail, GivenPromise, StageSince, StopFlag,
                      SystemState, Team, User)
 from .protect import Protector
 from .scrub import scrub
@@ -112,6 +112,7 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
         if talk:
             add_talk(db, protector, rng)
             add_stories(db)
+            add_promises(db)
             db.add(SystemState(name="demo_data", value=1))
             for course, field, text in SHEET:
                 sheet.save(db, settings, course, field, text)
@@ -190,6 +191,23 @@ def add_talk(db, protector: Protector, rng: random.Random) -> None:
                 actor_id=lead.owner_id if direction == "out" or channel == "walkin" else None,
                 from_hash=lead.phone_hash if direction == "in" else ""))
         db.flush()
+
+
+def add_promises(db) -> None:
+    """One waits for the team lead, one is approved. Both are on the course sheet."""
+    lead_of = {u.team_id: u.id for u in db.scalars(select(User).where(User.role == "team_lead"))}
+    for lead_id, text, amount, state, days in (
+            (97, "Her brother is in second year. 10% of tuition", 21_500, "waiting", 1),
+            (100, "88% in class 12. 25% of tuition", 53_750, "approved", 6)):
+        lead = db.get(Lead, lead_id)
+        if lead is None:
+            continue
+        made = clock.now() - timedelta(days=days)
+        db.add(GivenPromise(
+            lead_id=lead.id, kind="discount", text=text, amount=amount, state=state, made_by=lead.owner_id,
+            ends_on=clock.today() + timedelta(days=14), made_at=made,
+            decided_by=lead_of[lead.team_id] if state == "approved" else None,
+            decided_at=made + timedelta(hours=3) if state == "approved" else None))
 
 
 def add_stories(db) -> None:
