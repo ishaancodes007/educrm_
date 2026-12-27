@@ -16,7 +16,7 @@ _STYLE = (
     + "body{margin:0;background:var(--page);color:var(--ink);font:400 15px/20px Anek,sans-serif;"
       "font-variant-numeric:tabular-nums}"
       "header{background:var(--sheet);border-bottom:1px solid var(--rule);padding:12px 24px;"
-      "font-weight:600;color:var(--green)}"
+      "font-weight:600;color:var(--blue)}"
       "main{max-width:640px;margin:96px auto;background:var(--sheet);display:grid;"
       "grid-template-columns:92px 1fr}"
       ".margin{padding:24px 12px 24px 16px;font-stretch:88%;color:var(--red);"

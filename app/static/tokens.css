@@ -1,13 +1,13 @@
 /* The only colours and radius in EduCRM. Need a new one? Change the layout first. */
 :root {
   --sheet: #FFFFFF;
-  --page: #EDF1EE;
-  --ink: #1B2421;
-  --muted: #56635D;
-  --rule: #C5D0CA;
-  --control: #7C8A83;
-  --green: #0B5D4B;
-  --green-tint: #DDEBE5;
+  --page: #EDF2F7;
+  --ink: #17222D;
+  --muted: #526170;
+  --rule: #C3CFDB;
+  --control: #76879A;
+  --blue: #0B4F8C;
+  --blue-tint: #DCE9F5;
   --red: #B3261E;
   --amber: #8A5A00;
   --radius: 3px;

@@ -543,3 +543,8 @@ by the owner. Press **Draft a reply** once before a demo.
 the other four owner's tests in `PLAN.md`. Test 2 passed, as reported by the owner: an
 email from Windows through a real Gmail account, answered from a phone, arrived on the
 student's page without the phone number.
+
+## Colours: blue and white
+
+The owner asked for blue and white instead of green and white. All colours are still in
+`app/static/tokens.css`. Red still means late, blocked or failed.

@@ -37,7 +37,7 @@ do only the stage asked for, then stop and report.
 
 Product: a CRM for admission counsellors in one office.
 Direction: an admissions register. One white sheet, ruled rows, a time margin on
-the left of every row. Bottle green for actions; red only for overdue, blocked
+the left of every row. Blue for actions; red only for overdue, blocked
 or failed.
 
 ALWAYS
@@ -45,7 +45,7 @@ ALWAYS
 - Anek Latin and Anek Devanagari, tabular figures.
 - Build lists from the register row.
 - Corners 3px on buttons and fields, 0 elsewhere.
-- One green button per area. Label = verb + object ("Call Rohit").
+- One blue button per area. Label = verb + object ("Call Rohit").
 - Sentence case. On screen say "student", never lead, contact or prospect.
 - Build the loading, empty, error and no-access states.
 - Everything works from the keyboard, with visible focus.
