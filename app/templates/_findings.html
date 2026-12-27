@@ -1,0 +1,6 @@
+<section>
+  <h2>Needs attention</h2>
+  {% for f in findings %}<p><a href="/attention/{{ f.rule }}"{% if f.rule == "stop" %} class="red"{% endif %}>{{ f.text }}</a>{% if f.extra %} {{ f.extra }}{% endif %}</p>
+  {% else %}<p>Nothing stands out. Students who wait too long or go quiet appear here.</p>{% endfor %}
+  {% if demo %}<p class="muted">This is the demo data: invented students and conversations.</p>{% endif %}
+</section>

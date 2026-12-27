@@ -48,3 +48,34 @@ PEOPLE = {
     13: ("S. Thangaraj", "Madurai", False), 19: ("Harpreet Gill", "Ludhiana", True),
     8: ("Lakshmi Nair", "Kochi", False), 25: ("Venkata Satyanarayana Raghavendra Rao", "Vijayawada", False),
 }
+
+_ASKED = (24, "webform", "in", "Wants to know about hostel rooms.", "received")
+_TALKED = (21, "call", "out", "Explained both specialisations.", "Counselled")
+# Students who need attention: (rule, lead IDs, stage, days at that stage, conversation).
+# A line of talk is (days ago, channel, direction, text, status).
+STORIES = [
+    ("stop", [91, 94], "Contacted", 9, [
+        _ASKED, (9, "call", "out", "Father will join the call.", "Call back later"),
+        (1, "whatsapp", "in", "Too many messages. I am not interested now", "received")]),
+    ("waiting", [97, 98, 100, 101, 105], "Counselled", 8, [
+        _ASKED, (8, "call", "out", "Wants the total cost in writing.", "Counselled"),
+        (3, "email", "in", "Can I change from BBA to B.Com after the first term?", "received")]),
+    ("will_apply", [103, 104, 107], "Counselled", 14, [
+        _ASKED, _TALKED, (6, "call", "out", "Will fill the form this weekend.", "Will apply")]),
+    ("money", [109, 110, 112], "Contacted", 6, [
+        _ASKED, (6, "call", "out", "In class, asked for the evening.", "Call back later"),
+        (0.08, "whatsapp", "in", "Hostel ki fees kitni hai? Scholarship milegi kya?", "received")]),
+    ("calls", [115, 118], "Contacted", 11, [
+        (12, "whatsapp", "in", "Hi, I want to know about the course.", "received"),
+        (11, "whatsapp", "out", "Hello, when can I call you?", "delivered"),
+        (6, "call", "out", "", "No answer"), (4, "call", "out", "", "No answer"),
+        (2, "call", "out", "", "No answer")]),
+    ("unpaid", [121, 122, 124, 126], "Applied", 9, [
+        _ASKED, _TALKED, (9, "email", "out", "We have your application. The admission fee is next.",
+                          "delivered"),
+        (7, "whatsapp", "in", "Ok, my father will pay from the bank.", "received"),
+        (7, "whatsapp", "out", "Thank you. Write to me when it is done.", "delivered")]),
+    ("quiet", [127, 133, 139, 145, 128, 131, 134], "Counselled", 21, [
+        _ASKED, _TALKED, (13, "whatsapp", "out", "Did you get a chance to compare the two courses?",
+                          "delivered")]),
+]

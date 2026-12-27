@@ -5,7 +5,7 @@ from datetime import timedelta
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from . import access, audit, channels, clock, words, workflow
+from . import access, attention, audit, channels, clock, words, workflow
 from .models import Interaction, Lead, LeadDetail, OptOut, StopFlag, User
 
 ROWS = 25
@@ -26,7 +26,7 @@ def _reason(row) -> str:
     label, day = channels.ADAPTERS[row.channel].label, words.near_day(words.to_ist(row.created_at).date())
     if row.direction == "in":
         verb = {"call": "Called us", "video": "Joined a video call", "walkin": "Visited",
-                "webform": "Sent an enquiry"}.get(row.channel, f"Wrote on {label}")
+                "webform": "Sent an enquiry", "email": "Sent an email"}.get(row.channel, f"Wrote on {label}")
         return f"{verb} {day}"
     if row.channel in ("call", "video"):
         return f"{_AFTER_CALL.get(row.status, 'Call has no outcome yet')}, {day}"
@@ -34,7 +34,9 @@ def _reason(row) -> str:
 
 
 def fetch(db: Session, user: User, before) -> dict:
-    """Open students due before a date, most urgent first."""
+    """Open students due before a date, most urgent first. A counsellor also gets those
+    who need attention; a team lead sees them as findings instead."""
+    urgent = attention.find(db, user) if user.role == "counsellor" else []
     last = (select(Interaction.lead_id, func.max(Interaction.id).label("id"))
             .group_by(Interaction.lead_id).subquery())
     due = (access.visible_leads(user).join(LeadDetail, LeadDetail.lead_id == Lead.id)
@@ -69,7 +71,9 @@ def fetch(db: Session, user: User, before) -> dict:
             "reason": _reason(row), "can_call": not (row.opted_out or row.held),
             "fresh": waiting and clock.now() - row.created_at < timedelta(seconds=15)})
     facts = [(r["id"], r["margin"], r["reason"]) for r in shown]
-    return {"total": total, "late": late, "rows": shown,
+    facts += [(s["id"], s["margin"], s["short"], s["more"]) for s in urgent[:attention.SHOWN]]
+    return {"total": total, "late": late, "rows": shown, "urgent": urgent[:attention.SHOWN],
+            "urgent_total": len(urgent),
             "seen": hashlib.sha256(repr((total, facts)).encode()).hexdigest()[:12]}
 
 
@@ -80,10 +84,11 @@ def queue(db: Session, settings, user: User, before, seen: str | None = None) ->
     if seen == found["seen"]:
         return None
     pages = access.list_pages_last_hour(db, user)
-    if found["rows"] and "page=home" not in pages and len(pages) >= settings.list_pages_per_hour:
+    names = found["rows"] + found["urgent"]
+    if names and "page=home" not in pages and len(pages) >= settings.list_pages_per_hour:
         audit.append(db, settings.audit_key, "list.refused", actor_id=user.id,
                      detail="page=home rate_limit")
-        return found | {"rows": None}
+        return found | {"rows": None, "urgent": []}
     audit.append(db, settings.audit_key, "list.view", actor_id=user.id,
-                 detail=f"page=home ids={','.join(str(r['id']) for r in found['rows'])}")
+                 detail=f"page=home ids={','.join(str(i) for i in dict.fromkeys(r['id'] for r in names))}")
     return found

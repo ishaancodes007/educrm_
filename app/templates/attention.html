@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>{{ total }} {{ title }}</h1>{% if total > students | length %}<p class="muted">The {{ students | length }} longest are shown.</p>{% endif %}</div></div>
+  <section class="marked">
+    {% include "_mark.html" %}
+    <table class="register">
+      <thead><tr><th>Since</th><th>Student</th><th>Why</th><th>Course</th><th>Stage</th><th>Counsellor</th></tr></thead>
+      <tbody>
+        {% for s in students %}<tr{% if s.late %} class="late"{% endif %}><td>{{ s.margin }}</td><td><a href="/leads/{{ s.id }}">{{ s.name | scrub }}</a></td><td>{{ s.short }}</td><td>{{ s.course }}</td><td>{{ s.stage }}</td><td>{{ s.owner }}</td></tr>
+        {% else %}<tr><td></td><td colspan="5">Nobody now. This may have changed since the page before.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

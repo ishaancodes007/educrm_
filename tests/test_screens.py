@@ -79,7 +79,7 @@ def test_demo_queue_opens_on_the_latest_student(full):
 
 def test_opening_the_next_student_counts_like_any_view(login, db):
     client = login("counsellor1")
-    first = listed_ids(client.get("/home").text)[0]
+    first = listed_ids(client.get("/home").text.split("students to contact</h2>")[1])[0]
     assert db.events("lead.view")[-1].lead_id == first
     assert db.events("list.view")[-1].detail.startswith("page=home ids=")
 

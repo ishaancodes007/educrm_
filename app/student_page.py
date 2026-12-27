@@ -3,7 +3,7 @@ import hashlib
 
 from sqlalchemy import select
 
-from . import channels, clock, mail, optout, promise, words, workflow
+from . import attention, channels, clock, mail, optout, promise, words, workflow
 from .models import Interaction, MailItem
 from .protect import mask_email, mask_phone
 
@@ -50,7 +50,7 @@ def version(db, lead_id):
     return hashlib.sha256(repr([tuple(r) for r in rows]).encode()).hexdigest()[:12]
 
 
-def build(db, settings, protector, lead):
+def build(db, settings, protector, lead, user):
     phone, email = protector.decrypt(lead.phone_enc), protector.decrypt(lead.email_enc)
     row, today = workflow.details(db, lead.id), clock.today()
     first, age = words.first_name(lead.full_name), workflow.age_now(row)
@@ -92,7 +92,9 @@ def build(db, settings, protector, lead):
     day = promise.read(asked.body, words.to_ist(asked.created_at).date()) if asked else None
     if day and (day < today or day == row.next_on or row.next_on is None):
         day = None
+    urgent = attention.find(db, user, lead.id)
     return {
+        "why": urgent[0]["why"][:2] if urgent else [],
         "id": lead.id, "name": lead.full_name, "first": first, "course": lead.course,
         "city": lead.city, "stage": lead.stage, "owner": lead.owner.full_name,
         "owner_id": lead.owner_id, "created": words.day(words.to_ist(lead.created_at).date()),

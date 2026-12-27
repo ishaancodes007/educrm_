@@ -203,6 +203,9 @@ details .fields { margin-top: 12px; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .fresh { animation: none; background-color: var(--green-tint); } }
 
+.queue .go { align-self: center; padding-right: 12px; }
+.queue .row a.button { font-weight: 600; }
+
 /* ---- page code: faint, behind everything on a student record or list ---- */
 .marked { position: relative; isolation: isolate; }
 .mark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }

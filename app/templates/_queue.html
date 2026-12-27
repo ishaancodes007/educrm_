@@ -1,4 +1,16 @@
 <aside class="queue" id="queue" aria-label="Students to contact"{% if queue.rows is not none %} hx-get="/queue?seen={{ queue.seen }}&amp;open={{ open_id }}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  {% if queue.urgent %}
+  <h2>Needs attention</h2>
+  {% for row in queue.urgent %}
+  <div class="row{% if row.late %} late{% endif %}"{% if row.id == open_id %} aria-current="true"{% endif %}>
+    <span class="margin">{{ row.margin }}</span>
+    <span class="body"><a href="/leads/{{ row.id }}">{{ row.name | scrub }}</a><span class="cut">{{ row.short }}{% if row.more %}, and {{ row.more }} more{% endif %}</span></span>
+    {% if row.id != open_id %}{% if row.action == "call" %}<form method="post" action="/leads/{{ row.id }}/contact"><input type="hidden" name="channel" value="call"><button aria-label="Call {{ row.name | scrub }}">Call</button></form>
+    {% else %}<span class="go"><a class="button" href="/leads/{{ row.id }}{% if row.action == "reply" %}#composer{% endif %}" aria-label="{{ row.action | capitalize }} {{ row.name | scrub }}">{{ row.action | capitalize }}</a></span>{% endif %}{% endif %}
+  </div>
+  {% endfor %}
+  {% if queue.urgent_total > queue.urgent | length %}<p class="muted">The {{ queue.urgent | length }} most urgent of {{ queue.urgent_total }}.</p>{% endif %}
+  {% endif %}
   <h2>{{ queue.total }} student{{ "" if queue.total == 1 else "s" }} to contact</h2>
   <p class="muted">{{ queue.late }} late, {{ queue.total - queue.late }} due today</p>
   {% if queue.rows is none %}

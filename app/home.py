@@ -2,16 +2,16 @@
 import hashlib
 import hmac
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
 from statistics import median
 
-from fastapi import Depends, FastAPI, Form, Query, Request
+from fastapi import Depends, FastAPI, Form, Path, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, audit, channels, clock, mail, today, watch, words, workflow
-from .models import AuditEvent, Device, Interaction, Lead, LeadDetail, Team, User
+from . import access, attention, audit, channels, clock, mail, today, watch, words, workflow
+from .models import Device, Interaction, Lead, LeadDetail, StageSince, SystemState, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
 FOUND = 25
@@ -85,13 +85,16 @@ def add(app: FastAPI, crm) -> None:
              db: Session = Depends(crm.get_db)):
         if user.role == "counsellor":
             queue = crm.queue(db, user)
-            if not queue["rows"]:
+            first = queue["rows"] or queue["urgent"]
+            if not first:
                 db.commit()
                 return crm.page(request, "today_empty.html", user=user, queue=queue)
-            lead, refusal = crm.open_lead(request, queue["rows"][0]["id"], user, db, queue)
+            lead, refusal = crm.open_lead(request, first[0]["id"], user, db, queue)
             return refusal or crm.lead_page(request, user, db, lead, queue=queue)
 
         reviews = len(access.open_reviews(db, user))
+        findings = attention.findings(db, user, attention.find(db, user))
+        demo = db.get(SystemState, "demo_data") is not None
         if user.role == "team_lead":
             queue = today.queue(db, settings, user, clock.today())
             people = [(c.id, c.full_name) for c in workflow.counsellors(db, user)]
@@ -101,6 +104,7 @@ def add(app: FastAPI, crm) -> None:
             rows.sort(key=lambda row: -row["late"])
             db.commit()
             return crm.page(request, "home_team.html", user=user, queue=queue, table=rows,
+                            findings=findings, demo=demo,
                             stages=workflow.STAGES, counsellors=people, reviews=reviews)
 
         teams = [(t.id, t.name) for t in db.scalars(select(Team).order_by(Team.id))]
@@ -127,7 +131,8 @@ def add(app: FastAPI, crm) -> None:
         return crm.page(
             request, "home_manager.html", user=user, teams=rows, everyone=everyone, funnel=funnel,
             busiest=max(workflow.OPEN, key=lambda s: here[s]), new=new, before=before, held=held,
-            sources=found, reviews=reviews, email=email_state(), unusual=len(unusual), ok=ok, chain=chain,
+            sources=found, findings=findings, demo=demo, reviews=reviews, email=email_state(),
+            unusual=len(unusual), ok=ok, chain=chain,
             devices=dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all()))
 
     @app.get("/queue")
@@ -158,13 +163,11 @@ def add(app: FastAPI, crm) -> None:
         refusal = limited(request, db, user, "page=pipeline")
         if refusal:
             return refusal
-        moved = dict(db.execute(select(AuditEvent.lead_id, func.max(AuditEvent.ts))
-                                .where(AuditEvent.action == "lead.stage")
-                                .group_by(AuditEvent.lead_id)).all())
+        moved = dict(db.execute(select(StageSince.lead_id, StageSince.at)).all())
         columns = {stage: [] for stage in workflow.STAGES}
         for row in db.execute(access.visible_leads(user).with_only_columns(
                 Lead.id, Lead.full_name, Lead.course, Lead.stage, Lead.created_at)):
-            since = datetime.fromisoformat(moved[row.id]) if row.id in moved else row.created_at
+            since = moved.get(row.id, row.created_at)
             columns[row.stage].append((max((clock.now() - since).days, 0), row))
         shown = [(stage, len(columns[stage]),
                   sorted(columns[stage], key=lambda pair: (-pair[0], pair[1].id))[:COLUMN])
@@ -175,6 +178,29 @@ def add(app: FastAPI, crm) -> None:
         db.commit()
         return crm.page(request, "pipeline.html", user=user, columns=shown,
                         enrolled=len(columns["Enrolled"]), dropped=len(columns["Dropped"]))
+
+    @app.get("/attention/{rule}")
+    def attention_list(request: Request, rule: str = Path(max_length=20),
+                       user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
+        """The students behind one finding."""
+        if rule not in attention.RULES:
+            db.commit()
+            return crm.message(request, 404, "No page here",
+                               "Check the address, or start again from the top menu.", user)
+        refusal = limited(request, db, user, f"page=attention-{rule}")
+        if refusal:
+            return refusal
+        found = []
+        for student in attention.find(db, user):
+            why = next((w for w in student["why"] if w["rule"] == rule), None)
+            if why:
+                found.append(student | why)
+        found.sort(key=lambda s: -s["weight"])
+        crm.record_view(request, db, "list.view", user, detail=f"page=attention-{rule} ids="
+                        + ",".join(str(s["id"]) for s in found[:FOUND]))
+        db.commit()
+        return crm.page(request, "attention.html", user=user, students=found[:FOUND],
+                        total=len(found), title=attention.RULES[rule][len(found) != 1])
 
     @app.post("/find")
     def find(request: Request, name: str = Form("", max_length=60),

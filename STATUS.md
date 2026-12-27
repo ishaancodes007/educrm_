@@ -392,3 +392,25 @@ Departure from the plan: an empty `EMAIL_ALLOWLIST` means **nobody**, not everyo
 means everyone. Forgetting the setting is then harmless.
 
 Limits: one mailbox for the office. Mail that Gmail puts in Spam is not read.
+
+## Stage 6, part C: what needs attention, done
+
+- `app/attention.py`: seven fixed rules with every threshold at the top of the file. A
+  student is shown with the reason in words. There is no score, because nothing was
+  learned from real results.
+- **Today:** up to five students above the queue, strongest reason first, "and 1 more" if
+  there are others, and one action each. These names count towards the hourly list limit
+  and are hidden with the rest when it is reached.
+- **Student page:** a "Needs attention" line above the timeline, with up to two reasons.
+- **Team lead and manager:** up to three counted sentences, each linking to the students
+  behind it (`/attention/...`, which counts as a list page). A counsellor is named only if
+  at least two counsellors have 20 or more open students each. The page says when it shows
+  the demo data.
+- Office hours are 10:00 to 19:00 IST, Monday to Saturday. Unanswered calls and automatic
+  messages do not count as a reply.
+- The seed has students for each rule, with short histories. New students now have a first
+  answer, so the lists are not full of invented lateness.
+- 499 tests pass on Linux (25 new). Checked in Chromium at 1366 and 766 pixels.
+
+Limits: money questions are found by word (English, Hindi, Marathi), so an unusual spelling
+is missed. Public holidays count as working days.

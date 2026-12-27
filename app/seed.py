@@ -3,17 +3,18 @@ import argparse
 import random
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from . import clock
 from .channels import ADAPTERS
 from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
-from .models import Base, ConsentRecord, Interaction, Lead, LeadDetail, Team, User
+from .models import (Base, ConsentRecord, Interaction, Lead, LeadDetail, StageSince, StopFlag,
+                     SystemState, Team, User)
 from .protect import Protector
 from .scrub import scrub
 from .security import hash_password
-from .seed_talk import CALL_NOTES, FIRST_WORDS, PEOPLE, QUESTIONS
+from .seed_talk import CALL_NOTES, FIRST_WORDS, PEOPLE, QUESTIONS, STORIES
 from .workflow import OPEN, OTHER_WAYS
 
 # First names, last names and cities that belong together. All people are invented.
@@ -110,6 +111,8 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
                 if lead.stage in OPEN else None))
         if talk:
             add_talk(db, protector, rng)
+            add_stories(db)
+            db.add(SystemState(name="demo_data", value=1))
             student = db.get(Lead, settings.email_test_student)
             mine = [a for a in settings.email_allowlist if a != "*"]
             if student and mine:  # the owner's own address, from .env
@@ -181,6 +184,49 @@ def add_talk(db, protector: Protector, rng: random.Random) -> None:
                 actor_id=lead.owner_id if direction == "out" or channel == "walkin" else None,
                 from_hash=lead.phone_hash if direction == "in" else ""))
         db.flush()
+
+
+def add_stories(db) -> None:
+    """New students got a first answer, and a few of each counsellor's need attention."""
+    now = clock.now()
+
+    def say(lead, days, channel, direction, body, status):
+        moment = now - timedelta(days=days)
+        if days >= 1:  # at a time when people write, a little different for everyone
+            moment = moment.replace(hour=6, minute=0) + timedelta(minutes=lead.id * 37 % 400)
+        db.add(Interaction(
+            lead_id=lead.id, channel=channel, direction=direction, body=scrub(body),
+            kind=ADAPTERS[channel].kind, status=status, simulated=ADAPTERS[channel].simulated,
+            created_at=min(moment, now), actor_id=lead.owner_id if direction == "out" else None,
+            from_hash=lead.phone_hash if direction == "in" else ""))
+
+    told = {i for _rule, ids, *_rest in STORIES for i in ids}
+    for lead in db.scalars(select(Lead).order_by(Lead.id)).all():
+        if lead.stage == "New" and lead.id not in told and lead.id not in PEOPLE:
+            first = db.scalar(select(func.max(Interaction.created_at))
+                              .where(Interaction.lead_id == lead.id))
+            say(lead, max((now - first).days - 1, 0), "sms", "out",
+                "Thank you for writing to us. I will call you this week.", "delivered")
+        elif lead.stage == "Applied":  # a few days ago, so most are not late yet
+            db.add(StageSince(lead_id=lead.id, at=now - timedelta(days=lead.id % 6)))
+    for rule, ids, stage, stage_days, talk in STORIES:
+        for lead_id in ids:
+            lead = db.get(Lead, lead_id)
+            if lead is None:  # a small seed
+                continue
+            lead.stage, detail = stage, db.get(LeadDetail, lead_id)
+            detail.age = max(detail.age, 18)
+            detail.next_on = detail.next_on or clock.today() + timedelta(days=1)
+            db.execute(delete(Interaction).where(Interaction.lead_id == lead_id))
+            lead.created_at = min(lead.created_at, now - timedelta(days=max(t[0] for t in talk) + 1))
+            for line in talk:
+                say(lead, *line)
+            row = db.get(StageSince, lead_id) or StageSince(lead_id=lead_id)
+            row.at = now - timedelta(days=stage_days)
+            db.add(row)
+            if rule == "stop":
+                db.add(StopFlag(lead_id=lead_id, created_at=now - timedelta(days=1)))
+    db.flush()
 
 
 def _office_hours(moment, rng: random.Random):

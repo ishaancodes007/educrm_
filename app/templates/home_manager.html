@@ -2,6 +2,7 @@
 {% block content %}
 <div class="sheet">
   <div class="head"><div><h1>{{ everyone.stages.Enrolled }} of {{ everyone.total }} students have enrolled</h1><p class="muted">That is {{ everyone.conversion }}% of everyone, including the {{ everyone.stages.Dropped }} who dropped out. {{ new }} joined in the past 7 days, {{ before }} in the 7 days before.</p></div></div>
+  {% include "_findings.html" %}
   <div class="two">
     <section>
       <h2>How far students get</h2>

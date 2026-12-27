@@ -388,6 +388,7 @@ def _new_lead(db, settings, protector, owner, phone, email, name, course, city,
     db.add(lead)
     db.flush()
     workflow.details(db, lead.id)  # due today
+    workflow.reached(db, lead.id)
     audit.append(db, settings.audit_key, "lead.created", actor_id=actor_id, lead_id=lead.id,
                  detail=f"{why} owner={owner.id}")
     return lead

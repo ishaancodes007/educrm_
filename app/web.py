@@ -321,7 +321,7 @@ def create_app(settings: Settings) -> FastAPI:
         return today.queue(db, settings, user, clock.today() + timedelta(days=1), seen)
 
     def student_context(db, user, lead, after=None):
-        student = student_page.build(db, settings, protector, lead)
+        student = student_page.build(db, settings, protector, lead, user)
         return {
             "user": user, "s": student, "today": clock.today(),
             "timeline": student_page.timeline(db, lead, student["first"], after),

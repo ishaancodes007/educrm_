@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import audit, channels, clock, mail_text
-from .models import Interaction, Lead, MailItem, MailState
+from .models import Interaction, Lead, MailItem, SystemState
 from .protect import normalize_email
 
 log = logging.getLogger("educrm.mail")
@@ -184,10 +184,10 @@ def send_waiting(sessions, settings, protector) -> int:
 
 # ---- inbox ----
 
-def _state(db: Session, name: str) -> MailState:
-    row = db.get(MailState, name)
+def _state(db: Session, name: str) -> SystemState:
+    row = db.get(SystemState, name)
     if row is None:
-        row = MailState(name=name, value=0)
+        row = SystemState(name=name, value=0)
         db.add(row)
     return row
 

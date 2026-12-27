@@ -103,9 +103,9 @@ class MailItem(Base):
     verified: Mapped[bool]  # it answers a message that we sent to this very address
 
 
-class MailState(Base):
-    """How far the inbox has been read."""
-    __tablename__ = "mail_state"
+class SystemState(Base):
+    """Small facts about this installation, such as how far the inbox has been read."""
+    __tablename__ = "system_state"
     name: Mapped[str] = mapped_column(String(20), primary_key=True)
     value: Mapped[int]
 
@@ -117,6 +117,13 @@ class LeadDetail(Base):
     next_on: Mapped[date | None] = mapped_column(index=True)  # None once the lead is closed
     age: Mapped[int | None]
     age_on: Mapped[date | None]  # when the age was recorded
+
+
+class StageSince(Base):
+    """When a lead reached its present stage."""
+    __tablename__ = "stage_since"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    at: Mapped[datetime]
 
 
 class ConsentRecord(Base):

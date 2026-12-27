@@ -181,7 +181,8 @@ def test_counsellor_home_lists_own_due_leads(login, crm, db):
     due = {x.id for x in crm.rows(Lead)
            if x.owner_id == me and details[x.id] and details[x.id] <= clock.today()}
     page = login("counsellor1").get("/home").text
-    assert due and set(listed_ids(page)) == due
+    queue = page.split("students to contact</h2>")[1]
+    assert due and set(listed_ids(queue)) == due
     assert f"{len(due)} students to contact" in page and "Review queue" not in page
 
 

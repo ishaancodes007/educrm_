@@ -1,11 +1,12 @@
 """The pipeline: stages, next actions, allocation, age and consent."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import ColumnElement, Integer, and_, cast, func, select, update
 from sqlalchemy.orm import Session
 
 from . import audit, clock
-from .models import ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, StaffState, User
+from .models import (AuditEvent, ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, StageSince,
+                     StaffState, User)
 from .scrub import MAX_TEXT, scrub
 
 STAGES = ("New", "Contacted", "Counselled", "Applied", "Paid", "Enrolled", "Dropped")
@@ -63,7 +64,23 @@ def upgrade(db: Session) -> None:
     for lead in missing:  # spread over a week, not all due on one day
         due = clock.today() + timedelta(days=lead.id % 7) if lead.stage in OPEN else None
         db.add(LeadDetail(lead_id=lead.id, next_on=due))
+    undated = db.execute(select(Lead.id, Lead.created_at)
+                         .where(Lead.id.not_in(select(StageSince.lead_id)))).all()
+    if undated:
+        moved = dict(db.execute(select(AuditEvent.lead_id, func.max(AuditEvent.ts))
+                                .where(AuditEvent.action == "lead.stage")
+                                .group_by(AuditEvent.lead_id)).all())
+        for lead_id, created in undated:
+            at = datetime.fromisoformat(moved[lead_id]) if lead_id in moved else created
+            db.add(StageSince(lead_id=lead_id, at=at))
     db.commit()
+
+
+def reached(db: Session, lead_id: int, at: datetime | None = None) -> None:
+    """Note when a lead reached its present stage."""
+    row = db.get(StageSince, lead_id) or StageSince(lead_id=lead_id)
+    row.at = at or clock.now()
+    db.add(row)
 
 
 # ---- stage and next action ----
@@ -84,6 +101,7 @@ def set_stage(db: Session, settings, user: User, lead: Lead, stage: str,
         audit.append(db, settings.audit_key, "lead.stage", actor_id=user.id, lead_id=lead.id,
                      detail=f"{lead.stage} to {stage}")
         lead.stage = stage
+        reached(db, lead.id)
 
 
 def effect(stage: str, outcome: str) -> tuple[str, date | None]:
