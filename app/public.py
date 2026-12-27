@@ -13,6 +13,7 @@ import threading
 from collections import deque
 from datetime import timedelta
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, Form, Request
 from fastapi.exceptions import RequestValidationError
@@ -149,14 +150,17 @@ def create_public_app(settings) -> FastAPI:
     def enquiry(request: Request, name: str = Form(max_length=100),
                 phone: str = Form("", max_length=30), email: str = Form("", max_length=200),
                 course: str = Form("", max_length=80), city: str = Form("", max_length=50),
-                text: str = Form("", max_length=2000)):
-        return accept(request, "webform", phone, email, name=name, city=city, text=text,
-                      course=course if course in COURSES else "")
+                text: str = Form("", max_length=2000), age: int = Form(ge=10, le=99),
+                consent: Literal["yes"] = Form()):
+        return accept(request, "webform", phone, email, name=name, city=city, text=text, age=age,
+                      consent=True, course=course if course in COURSES else "")
 
     @app.post("/chat")
     def chat(request: Request, contact: str = Form(max_length=200),
-             name: str = Form("", max_length=100), text: str = Form(max_length=2000)):
+             name: str = Form("", max_length=100), text: str = Form(max_length=2000),
+             consent: Literal["yes"] = Form()):
         email = contact if "@" in contact else ""
-        return accept(request, "webchat", "" if email else contact, email, name=name, text=text)
+        return accept(request, "webchat", "" if email else contact, email, name=name, text=text,
+                      consent=True)
 
     return app

@@ -8,7 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DatabaseError
 
 from app import gate
-from app.models import Interaction, PublicInbox, ReviewItem
+from app.models import Interaction, PublicInbox
 from app.protect import Protector
 from app.public import create_public_app, public_secret
 
@@ -26,14 +26,16 @@ def rows(app, model):
         return s.scalars(select(model)).all()
 
 
-ENQUIRY = {"name": "Asha", "phone": "+91 00000 00001", "course": "MBA", "text": "fees?"}
+ENQUIRY = {"name": "Asha", "phone": "+91 00000 00001", "course": "MBA", "text": "fees?",
+           "age": "19", "consent": "yes"}
 
 
 def test_enquiry_and_chat_reach_the_timeline(app, settings, login):
     public = visitor(settings)
     assert public.get("/").status_code == 200
     assert public.post("/enquiry", data=ENQUIRY).status_code == 200
-    assert public.post("/chat", data={"contact": "+91 00000 00001", "text": "hello?"}).status_code == 200
+    assert public.post("/chat", data={"contact": "+91 00000 00001", "text": "hello?",
+                                      "consent": "yes"}).status_code == 200
     assert len(rows(app, PublicInbox)) == 2
     page = login("counsellor1").get("/leads/1").text
     assert "fees?" in page and "hello?" in page and "sender not verified" in page
@@ -92,6 +94,7 @@ def test_bad_input_is_refused_without_echo(app, settings):
     public = visitor(settings)
     for data in (ENQUIRY | {"phone": "12345"}, ENQUIRY | {"phone": ""},
                  ENQUIRY | {"email": "asha-at-home"}, ENQUIRY | {"name": "Z" * 101},
+                 ENQUIRY | {"age": ""}, ENQUIRY | {"age": "9"}, ENQUIRY | {"consent": ""},
                  ENQUIRY | {"text": "Z" * 2001}, {}):
         response = public.post("/enquiry", data=data)
         assert response.status_code in (400, 422)
@@ -114,5 +117,5 @@ def test_a_damaged_submission_does_not_block_the_crm(app, settings, login):
         s.commit()
     visitor(settings).post("/enquiry", data=ENQUIRY | {"phone": "+91 00000 99999"})
     assert login("manager").get("/leads").status_code == 200
-    assert rows(app, PublicInbox) == [] and rows(app, Interaction) == []
-    assert len(rows(app, ReviewItem)) == 1
+    assert rows(app, PublicInbox) == []
+    assert len(rows(app, Interaction)) == 1

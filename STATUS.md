@@ -103,7 +103,8 @@ See `README.md`. Tests: `python -m pytest`.
 233 tests pass on Linux (94 new), including real Caddy with both sites. Chromium
 run of the owner's Stage 3 tests, and a Stage 2 database opened in Stage 3.
 
-**Not tested:** Windows for this stage, including `app.start` and Ctrl+C there.
+On the owner's Windows laptop, the owner reported both Stage 3 tests working
+(one timeline, and blanking a typed number).
 
 ### Simulated
 
@@ -118,8 +119,6 @@ and each item is labelled on screen. Web enquiry, web chat and walk-in are real.
 
 ### Departures from the plan, and limits
 
-- Unknown senders go to the review queue, where a team lead picks the
-  counsellor. Automatic allocation is Stage 4.
 - A known phone with an email that differs from the one on file counts as a
   conflict, because siblings often share a parent's phone.
 - Anyone can type anyone's number on the website. Such items are tagged "sender
@@ -153,5 +152,69 @@ Tests: `.venv\Scripts\python -m pytest`
    The timeline shows `[phone removed]`.
 3. **24-hour rule:** open lead 7. The WhatsApp button is off; a template works.
 4. **Opt-out:** send `STOP` from lead 7, then open it: contact is blocked.
-5. **Review queue:** send an enquiry from `00000 99999` on the public site, log
-   in as `lead1`, and create the lead in **Review queue**.
+5. **Review queue:** on the public site send an enquiry with phone `00000 00001`
+   and email `sibling@example.com`. Log in as `lead1` and decide in **Review
+   queue** (since Stage 4, plain new contacts become leads by themselves).
+
+## Stage 4: done
+
+### Built
+
+- Pipeline: New, Contacted, Counselled, Applied, Paid, Enrolled, Dropped. The
+  old "Interested" became "Counselled".
+- After a call, one click records the outcome and sets the stage and the next
+  action. Every open lead has an owner and a next-action date; closed ones
+  (Enrolled, Dropped) have no date.
+- New contacts become leads, given to the counsellor with the fewest open leads.
+  Team leads reassign within their team, the manager anywhere.
+- Homes: counsellor, follow-ups due today and overdue; team lead, pipeline per
+  counsellor, overdue leads and review queue; manager, totals, conversion, holds,
+  audit chain and devices, without student names.
+- Age is asked on the enquiry form and can be set by staff. Outreach to under-18s
+  is refused on every channel until guardian consent is recorded.
+- Consent records say what, when, how and by whom. Withdrawals are added as new
+  records. The public forms need a consent tick.
+
+### Tested
+
+267 tests pass on Linux (34 new). A Chromium run covered enquiry, allocation,
+hold, guardian consent, call, outcome and reassignment. A Stage 3 database was
+upgraded.
+
+**Not tested:** Windows for this stage.
+
+### Simulated
+
+Guardian verification: nobody checks that the person is the guardian, and the
+"code sent to the guardian" is not sent. Both are labelled on screen. Channels
+are simulated as in Stage 3.
+
+### Departures from the plan, and limits
+
+- If the age is unknown, contact is allowed and the page asks for the age.
+  Holding everyone without an age would block most phone enquiries.
+- Missing contact consent is shown but does not block. A withdrawal does block,
+  and only the student can undo it (START).
+- Only a team lead or the manager can change an under-18 to an adult; otherwise a
+  counsellor could type 18 to avoid the hold.
+- A message from a student makes an open lead due today.
+- The home page's names count as one page towards the hourly list limit, and it
+  shows at most 25.
+- Conversion is enrolled leads divided by all leads, dropped ones included.
+- Leads upgraded from Stage 3 have no age, and their next actions are spread over
+  a week. Reseed for a demo with overdue leads and under-18s.
+- A stranger's STOP creates no lead; it waits in the review queue.
+
+### Run it
+
+As in Stage 3. For demo data, see "Upgrading from an earlier stage" in `README.md`.
+
+### Owner's tests
+
+1. **Follow-ups:** log in as `counsellor1`. Home lists what is due. Open a lead,
+   click **Call**, then **Counselled**: the stage and the next action change.
+2. **Under 18:** log in as `counsellor2` and open lead 8 (fresh demo data). It is
+   on hold. Record guardian consent, and contact opens.
+3. **Allocation:** send an enquiry with phone `00000 99999` on the public site. As
+   `manager`, open lead 301: it has a counsellor.
+4. **Reassign:** as `lead1`, reassign an overdue lead on Home.

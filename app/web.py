@@ -14,10 +14,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from . import access, audit, channel_routes, channels, devices, gate, security
+from . import (access, audit, channel_routes, channels, clock, devices, gate, home, security,
+               workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import AuditEvent, Base, Device, Lead, User
+from .models import AuditEvent, Base, Device, Lead, LeadDetail, User
 from .protect import Protector, mask_email, mask_phone
 from .scrub import scrub
 
@@ -55,6 +56,8 @@ def create_app(settings: Settings) -> FastAPI:
     engine = make_engine(settings.database_url)
     Base.metadata.create_all(engine)
     sessions = make_session_factory(engine)
+    with sessions() as db:
+        workflow.upgrade(db)
     protector = Protector(settings.encryption_key, settings.hash_key)
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters.update(scrub=scrub, ist=channels.ist)
@@ -141,7 +144,7 @@ def create_app(settings: Settings) -> FastAPI:
         token = security.start_session(db, user)
         record(db, "login.success", actor_id=user.id)
         db.commit()
-        response = RedirectResponse("/leads", status_code=303)
+        response = RedirectResponse("/home", status_code=303)
         response.set_cookie(security.COOKIE, token, httponly=True, samesite="strict",
                             secure=True)
         return response
@@ -159,8 +162,8 @@ def create_app(settings: Settings) -> FastAPI:
     # ---- leads ----
 
     @app.get("/")
-    def home():
-        return RedirectResponse("/leads", status_code=303)
+    def front():
+        return RedirectResponse("/home", status_code=303)
 
     @app.get("/leads")
     def lead_list(request: Request, number: int = Query(1, alias="page", ge=1, le=100_000),
@@ -171,7 +174,9 @@ def create_app(settings: Settings) -> FastAPI:
         # The list carries no phone or email, masked or not: those are only on
         # the detail page, which counts towards the hourly limit.
         leads = db.execute(
-            query.with_only_columns(Lead.id, Lead.full_name, Lead.course, Lead.city, Lead.stage)
+            query.outerjoin(LeadDetail, LeadDetail.lead_id == Lead.id)
+            .with_only_columns(Lead.id, Lead.full_name, Lead.course, Lead.city, Lead.stage,
+                               LeadDetail.next_on)
             .order_by(Lead.id).offset((number - 1) * PAGE_SIZE).limit(PAGE_SIZE)
         ).all()
         partial = (request.headers.get("hx-request")
@@ -191,7 +196,8 @@ def create_app(settings: Settings) -> FastAPI:
                detail=f"page={number} ids={','.join(str(row.id) for row in leads)}")
         db.commit()
         return page(request, "_lead_table.html" if partial else "leads.html",
-                    user=user, leads=leads, number=number, pages=pages, total=total)
+                    user=user, leads=leads, number=number, pages=pages, total=total,
+                    today=clock.today())
 
     def open_lead(request, lead_id, user, db):
         """Permission and hourly limit for one lead: (lead, None) or (None, refusal page).
@@ -228,8 +234,16 @@ def create_app(settings: Settings) -> FastAPI:
             "phone": mask_phone(phone) if phone else "not given",
             "email": mask_email(email) if email else "not given",
         }
+        row = workflow.details(db, lead.id)
         context = {
-            "user": user, "lead": view, "error": error,
+            "user": user, "lead": view, "error": error, "today": clock.today(),
+            "next_on": row.next_on, "age": workflow.age_now(row),
+            "held": workflow.held_for_guardian(db, lead.id),
+            "consents": workflow.consent_history(db, lead.id), "way": workflow.way,
+            "consent_kinds": workflow.CONSENTS, "stages": workflow.STAGES,
+            "outcomes": workflow.OUTCOMES if workflow.open_call(db, lead) else None,
+            "counsellors": [(c.id, c.full_name) for c in workflow.counsellors(db, user)],
+            "owner_id": lead.owner_id,
             "timeline": channels.timeline(db, lead),
             "opt_out": channels.opt_out_of(db, lead.id),
             "window_ends": channels.whatsapp_window_ends(db, lead),
@@ -296,7 +310,9 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()
         return RedirectResponse("/devices", status_code=303)
 
-    channel_routes.add(app, SimpleNamespace(
+    crm = SimpleNamespace(
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
-        record=record, page=page, message=message, open_lead=open_lead, lead_page=lead_page))
+        record=record, page=page, message=message, open_lead=open_lead, lead_page=lead_page)
+    for routes in (home, channel_routes, workflow_routes):
+        routes.add(app, crm)
     return app

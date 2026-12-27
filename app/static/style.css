@@ -29,3 +29,8 @@ dd { margin: 0; }
 .card { background: #fff; border: 1px solid #dde1e7; padding: .5rem 1rem; margin: 1rem 0; }
 .card h2 { font-size: 1.1rem; margin: .4rem 0; }
 blockquote { margin: .5rem 0; padding: .4rem .8rem; background: #f0f2f5; overflow-wrap: anywhere; }
+.late { background: #ffe0dc; color: #8a1c0c; }
+.check { display: flex; gap: .5rem; align-items: start; }
+.stack .check input { width: auto; }
+.number { text-align: right; }
+.actions.row { margin: 0; }

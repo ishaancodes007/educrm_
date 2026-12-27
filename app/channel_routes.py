@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import access, channels
+from . import access, channels, workflow
 from .models import Lead, User
 from .protect import mask_email, mask_phone
 
@@ -69,12 +69,6 @@ def add(app: FastAPI, crm) -> None:
         db.commit()
         return crm.message(request, 403, "Not allowed", "Only team leads can review messages.", user)
 
-    def counsellors(db, user):
-        query = select(User).where(User.role == "counsellor").order_by(User.id)
-        if user.role != "manager":
-            query = query.where(User.team_id == user.team_id)
-        return db.scalars(query).all()
-
     def visible(db, user, lead_id):
         return db.scalar(access.visible_leads(user).where(Lead.id == lead_id))
 
@@ -94,7 +88,7 @@ def add(app: FastAPI, crm) -> None:
                 "email": mask_email(email) if email else "",
                 "leads": [(x.id, x.full_name) for x in leads], "hidden": len(wanted) - len(leads),
             })
-        people = [(c.id, c.full_name) for c in counsellors(db, user)]
+        people = [(c.id, c.full_name) for c in workflow.counsellors(db, user)]
         crm.record(db, "review.view", actor_id=user.id,
                    detail=f"reviews={','.join(str(r['id']) for r in rows)}")
         db.commit()
@@ -134,7 +128,10 @@ def add(app: FastAPI, crm) -> None:
                 except channels.Refused as refused:
                     error = refused.text
         elif action == "new":
-            owner = next((c for c in counsellors(db, user) if c.id == owner_id), None)
+            if owner_id:
+                owner = next((c for c in workflow.counsellors(db, user) if c.id == owner_id), None)
+            else:  # automatic: fewest open leads, within the team lead's own team
+                owner = workflow.least_busy(db, user.team_id)
             if owner is None:
                 error = "Choose a counsellor."
             else:

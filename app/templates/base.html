@@ -13,7 +13,7 @@
     <strong>EduCRM</strong>
     {% if user %}
     <nav>
-      <a href="/leads">Leads</a>
+      <a href="/home">Home</a> <a href="/leads">Leads</a>
       {% if user.role != "counsellor" %}<a href="/review">Review queue</a>{% endif %}
       {% if simulator %}<a href="/simulator">Simulator</a>{% endif %}
       {% if user.role == "manager" %}<a href="/audit">Audit log</a> <a href="/devices">Devices</a>{% endif %}

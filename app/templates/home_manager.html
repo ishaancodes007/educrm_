@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Overview</h1>
+{% set heading = "Team" %}{% include "_pipeline.html" %}
+<p class="muted">Conversion is enrolled leads as a share of all leads, dropped ones included.</p>
+<dl>
+  <dt>Overdue</dt><dd>{{ overdue }} leads</dd>
+  <dt>On hold</dt><dd>{{ held }} under-18s waiting for guardian consent</dd>
+  <dt>Review queue</dt><dd><a href="/review">{{ reviews }} open</a></dd>
+  <dt>Audit log</dt><dd><a href="/audit" class="{{ 'ok' if ok else 'error' }}">{{ chain }}</a></dd>
+  <dt>Devices</dt><dd><a href="/devices">{{ devices.get("active", 0) }} active, {{ devices.get("revoked", 0) }} revoked</a></dd>
+</dl>
+{% endblock %}

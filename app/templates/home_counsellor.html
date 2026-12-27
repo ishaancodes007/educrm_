@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Today's follow-ups</h1>
+{% if rows is none %}
+<p class="error">{{ total }} due. You have reached this hour's list limit, so the names are hidden for now.</p>
+{% else %}
+<p>{{ total }} due{% if total > rows | length %}, the {{ rows | length }} oldest are shown{% endif %}.</p>
+<table>
+  <thead><tr><th>Name</th><th>Course</th><th>Stage</th><th>Due</th></tr></thead>
+  <tbody>
+    {% for lead in rows %}
+    <tr><td><a href="/leads/{{ lead.id }}">{{ lead.full_name }}</a></td><td>{{ lead.course }}</td><td>{{ lead.stage }}</td>
+      <td>{% if lead.next_on < today %}{{ lead.next_on.strftime("%d %b") }} <span class="tag late">overdue</span>{% else %}Today{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4">Nothing due today.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

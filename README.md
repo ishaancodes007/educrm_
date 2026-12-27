@@ -57,14 +57,24 @@ To run them in separate windows: `app.run`, `app.public_run` and `app.gateway`.
 - **Simulator** (in the CRM) plays the student: pick a channel and a lead ID.
 - Seeded lead N has the phone `00000` followed by N in five digits: lead 7 is
   `00000 00007`. Use it in the public web chat to reach that lead's timeline.
+- New people become leads, given to the counsellor with the fewest open leads.
 - Team leads and the manager sort unclear messages in the **Review queue**.
 - Set `SIMULATOR=false` in `.env` to remove the simulator.
 
-## Upgrading from Stage 2
+## Upgrading from an earlier stage
 
 Copy `.env`, `educrm.db` and the `certs` folder into the new code folder, then
 run the `pip install` and `app.setup_env` steps. The installed certificate and
-the login password keep working.
+the login password keep working, and old leads are upgraded at the first start.
+
+For the demo, load fresh data instead, which includes overdue leads and
+under-18s. This wipes the database, audit log included, so the laptop is
+registered again:
+
+```powershell
+.venv\Scripts\python -m app.seed --reset
+.venv\Scripts\python -m app.devices register certs\devices\laptop.crt --name laptop --owner manager
+```
 
 ## macOS / Linux
 

@@ -1,4 +1,5 @@
 import re
+import shutil
 
 import pytest
 from cryptography.fernet import Fernet
@@ -13,6 +14,7 @@ from app.web import create_app
 PASSWORD = "test-password-only-123"
 SECRET = "test-proxy-secret"
 FINGERPRINT = "a" * 64
+ENCRYPTION_KEY = Fernet.generate_key().decode()  # one per run, so the seed can be shared
 
 
 def gateway_headers(fingerprint=FINGERPRINT, ip="127.0.0.1", secret=SECRET):
@@ -41,15 +43,25 @@ def add_device(app, fingerprint=FINGERPRINT, name="test-laptop"):
 def settings(tmp_path):
     return Settings(
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
-        encryption_key=Fernet.generate_key().decode(),
+        encryption_key=ENCRYPTION_KEY,
         hash_key="test-hash-key", audit_key="test-audit-key", demo_password=PASSWORD,
         proxy_secret=SECRET, list_pages_per_hour=100,  # the cap has its own tests
     )
 
 
+@pytest.fixture(scope="session")
+def seeded_file(tmp_path_factory):
+    """Seeding is slow, so it happens once; every test gets its own copy."""
+    path = tmp_path_factory.mktemp("seed") / "seeded.db"
+    seed.seed(Settings(database_url=f"sqlite:///{path.as_posix()}", encryption_key=ENCRYPTION_KEY,
+                       hash_key="test-hash-key", audit_key="test-audit-key",
+                       demo_password=PASSWORD))
+    return path
+
+
 @pytest.fixture
-def app(settings):
-    seed.seed(settings)
+def app(settings, seeded_file):
+    shutil.copy(seeded_file, settings.database_url.removeprefix("sqlite:///"))
     app = create_app(settings)
     add_device(app)  # inserted directly, so it adds no audit event
     return app

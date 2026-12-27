@@ -136,7 +136,8 @@ def test_public_site_works_without_a_certificate_but_leads_nowhere(stack):
     client, settings = stack[0](with_certificate=False), stack[1]
     public = f"https://localhost:{settings.public_port}"
     assert client.get(f"{public}/").status_code == 200
-    sent = client.post(f"{public}/chat", data={"contact": "+91 00000 00001", "text": "hi"})
+    sent = client.post(f"{public}/chat", data={"contact": "+91 00000 00001", "text": "hi",
+                                                 "consent": "yes"})
     assert sent.status_code == 200
     # Naming the office site while connected to the public port changes nothing.
     office = {"Host": f"localhost:{settings.https_port}"}

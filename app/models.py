@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import DDL, ForeignKey, String, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -74,6 +74,28 @@ class Interaction(Base):
     actor: Mapped[User | None] = relationship(lazy="joined")
 
 
+class LeadDetail(Base):
+    """Working details of a lead: next action and age."""
+    __tablename__ = "lead_details"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    next_on: Mapped[date | None] = mapped_column(index=True)  # None once the lead is closed
+    age: Mapped[int | None]
+    age_on: Mapped[date | None]  # when the age was recorded
+
+
+class ConsentRecord(Base):
+    """What was agreed to, when and how; withdrawals are rows too."""
+    __tablename__ = "consent_records"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # contact | guardian
+    given: Mapped[bool]
+    how: Mapped[str] = mapped_column(String(20))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime]
+    actor: Mapped[User | None] = relationship(lazy="joined")
+
+
 class OptOut(Base):
     """A student who must not be contacted, on any channel."""
     __tablename__ = "opt_outs"
@@ -108,6 +130,14 @@ class ReviewItem(Base):
     wants_stop: Mapped[bool]
     status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # open | done
     created_at: Mapped[datetime]
+
+
+class ReviewExtra(Base):
+    """What the website form said about age and consent, kept with a review item."""
+    __tablename__ = "review_extras"
+    item_id: Mapped[int] = mapped_column(ForeignKey("review_items.id"), primary_key=True)
+    age: Mapped[int | None]
+    consent: Mapped[bool]
 
 
 class PublicInbox(Base):

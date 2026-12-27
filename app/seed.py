@@ -8,16 +8,19 @@ from sqlalchemy import func, select
 from . import clock
 from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
-from .models import Base, Lead, Team, User
+from .models import Base, Lead, LeadDetail, Team, User
 from .protect import Protector
 from .security import hash_password
+from .workflow import OPEN
 
 FIRST = ("Aarav Aditi Arjun Diya Ishaan Kavya Kiran Meera Neha Nikhil Priya Rahul "
          "Riya Rohan Sana Siddharth Sneha Tanvi Varun Zoya").split()
 LAST = ("Bose Chopra Das Gupta Iyer Jain Kapoor Khan Kulkarni Menon Mishra Nair "
         "Patel Rao Reddy Sharma Shetty Singh Thomas Verma").split()
 CITIES = "Ahmedabad Bengaluru Chennai Delhi Hyderabad Jaipur Kochi Mumbai Pune Surat".split()
-STAGES = ["New", "Contacted", "Interested", "Applied"]
+# Repeats make the early stages more common.
+STAGES = (["New"] * 6 + ["Contacted"] * 6 + ["Counselled"] * 4 + ["Applied"] * 3 + ["Paid"]
+          + ["Enrolled"] * 2 + ["Dropped"] * 2)
 
 # username, display name, role, team number (None = all teams)
 STAFF = [
@@ -72,14 +75,21 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300) -> None
             owner = counsellors[(n - 1) % len(counsellors)]
             first, last = rng.choice(FIRST), rng.choice(LAST)
             phone, email = synthetic_phone(n), synthetic_email(first, last, n)
-            db.add(Lead(
+            lead = Lead(
                 full_name=f"{first} {last}", city=rng.choice(CITIES),
                 course=rng.choice(COURSES), stage=rng.choice(STAGES),
                 phone_enc=protector.encrypt(phone), phone_hash=protector.phone_hash(phone),
                 email_enc=protector.encrypt(email), email_hash=protector.email_hash(email),
                 team_id=owner.team_id, owner_id=owner.id,
                 created_at=clock.now() - timedelta(days=rng.randrange(60)),
-            ))
+            )
+            db.add(lead)
+            db.flush()
+            # Leads 8, 20, 32... are 17; some follow-ups are already overdue.
+            db.add(LeadDetail(
+                lead_id=lead.id, age=17 if n % 12 == 8 else 18 + n % 5, age_on=clock.today(),
+                next_on=clock.today() + timedelta(days=rng.randrange(-2, 8))
+                if lead.stage in OPEN else None))
         db.commit()
 
 

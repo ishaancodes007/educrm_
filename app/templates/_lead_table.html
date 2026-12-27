@@ -1,7 +1,7 @@
 <div id="lead-table">
   <p>{{ total }} leads</p>
   <table>
-    <thead><tr><th>ID</th><th>Name</th><th>Course</th><th>City</th><th>Stage</th></tr></thead>
+    <thead><tr><th>ID</th><th>Name</th><th>Course</th><th>City</th><th>Stage</th><th>Next action</th></tr></thead>
     <tbody>
       {% for lead in leads %}
       <tr>
@@ -10,9 +10,10 @@
         <td>{{ lead.course }}</td>
         <td>{{ lead.city }}</td>
         <td>{{ lead.stage }}</td>
+        <td>{% if lead.next_on %}{{ lead.next_on.strftime("%d %b") }}{% if lead.next_on < today %} <span class="tag late">overdue</span>{% endif %}{% endif %}</td>
       </tr>
       {% else %}
-      <tr><td colspan="5">No leads.</td></tr>
+      <tr><td colspan="6">No leads.</td></tr>
       {% endfor %}
     </tbody>
   </table>

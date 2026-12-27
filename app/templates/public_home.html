@@ -6,8 +6,11 @@
   <label>Phone <input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
   <label>Email <input name="email" type="email" maxlength="200" autocomplete="email"></label>
   <label>Course <select name="course"><option value="">Not sure yet</option>{% for course in courses %}<option>{{ course }}</option>{% endfor %}</select></label>
+  <label>Your age <input name="age" type="number" min="10" max="99" required></label>
+  <p class="muted">Under 18? We will ask for a parent or guardian's consent before we contact you.</p>
   <label>City <input name="city" maxlength="50"></label>
   <label>Your question <textarea name="text" rows="3" maxlength="2000"></textarea></label>
+  <label class="check"><input type="checkbox" name="consent" value="yes" required> Contact me about this admission enquiry. I can write STOP at any time.</label>
   <button>Send enquiry</button>
   <div id="enquiry-reply" aria-live="polite"></div>
 </form>
@@ -17,6 +20,7 @@
 <form method="post" action="/chat" hx-post="/chat" hx-target="#chat-reply" class="stack">
   <label>Your phone or email <input name="contact" required maxlength="200"></label>
   <label>Message <textarea name="text" rows="2" required maxlength="2000"></textarea></label>
+  <label class="check"><input type="checkbox" name="consent" value="yes" required> Contact me about this admission enquiry. I can write STOP at any time.</label>
   <button>Send message</button>
   <div id="chat-reply" aria-live="polite"></div>
 </form>

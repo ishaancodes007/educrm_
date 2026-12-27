@@ -126,7 +126,7 @@ def test_nobody_acts_on_a_lead_they_cannot_see(login, crm, db, path, data):
 def test_sending_counts_towards_the_hourly_limit(login, crm):
     client = login("manager")
     for lead_id in range(1, 31):
-        assert contact(client, lead_id, "call").status_code == 303
+        assert client.post(f"/leads/{lead_id}/visit", data={"text": "x"}).status_code == 303
     assert contact(client, 31, "call").status_code == 429
     assert len(crm.rows()) == 30
 
@@ -232,14 +232,12 @@ def test_a_match_by_phone_or_email_goes_on_that_timeline(crm):
 
 @pytest.mark.parametrize("case,reason", [
     ("shared phone", "several"), ("phone and email disagree", "conflict"),
-    ("known phone, new email", "conflict"), ("unknown", "new_contact"),
+    ("known phone, new email", "conflict"),
 ])
 def test_doubtful_matches_go_to_the_review_queue(crm, case, reason):
     if case == "shared phone":
         crm.change(3, phone=phone(1))
         crm.inbound("sms", phone=phone(1), text="x")
-    elif case == "unknown":
-        crm.inbound("sms", phone="+91 00000 99999", text="x")
     else:
         crm.inbound("webform", phone=phone(1), text="x",
                     email=crm.email(3) if "disagree" in case else "sibling@example.com")
@@ -293,18 +291,32 @@ def test_merge_only_between_the_listed_leads(login, crm):
     assert crm.rows(LeadMerge) == []
 
 
-def test_new_contact_becomes_a_lead_with_all_waiting_messages(login, crm, db):
+def test_new_contact_becomes_one_allocated_lead(login, crm, db):
     for text in ("first", "second"):
         crm.inbound("webform", phone="+91 00000 99999", name="Asha 98765 43210", text=text)
-    client = login("lead1")
-    page = client.get("/review").text
-    assert "Asha [phone removed]" in page and "********99" in page and "99999" not in page
-    owner = db.user("counsellor2").id
-    assert client.post("/review/1", data={"action": "new", "owner_id": owner}).status_code == 303
     lead = db.leads()[-1]
-    assert (lead.owner_id, lead.stage) == (owner, "New")
-    assert [r.body for r in crm.rows()] == ["first", "second"]
-    assert "not given" in login("counsellor2").get(f"/leads/{lead.id}").text  # no email
+    assert (lead.id, lead.full_name, lead.stage) == (301, "Asha [phone removed]", "New")
+    assert [(r.lead_id, r.body) for r in crm.rows()] == [(301, "first"), (301, "second")]
+    assert crm.rows(ReviewItem) == []
+    page = login("manager").get("/leads/301").text
+    assert "********99" in page and "99999" not in page and "not given" in page  # no email
+
+
+def test_stop_from_a_stranger_creates_no_lead(crm, db):
+    crm.inbound("sms", phone="+91 00000 99999", text="STOP")
+    assert len(db.leads()) == 300
+    assert crm.rows(ReviewItem)[0].wants_stop
+
+
+def test_sibling_on_a_shared_phone_becomes_their_own_lead(login, crm, db):
+    crm.inbound("webform", phone=phone(1), email="sibling@example.com", name="Sibling",
+                age=16, consent=True, text="x")
+    client = login("lead1")
+    assert "Phone and email disagree" in client.get("/review").text
+    assert client.post("/review/1", data={"action": "new", "owner_id": 0}).status_code == 303
+    lead = db.leads()[-1]
+    assert (lead.id, lead.full_name, lead.team_id) == (301, "Sibling", 1)
+    assert "under 18" in client.get("/leads/301").text  # what the form said is kept
 
 
 def test_review_queue_permissions(login, crm, db):

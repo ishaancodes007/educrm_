@@ -13,10 +13,12 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import audit, clock
-from .models import Interaction, Lead, LeadMerge, OptOut, PublicInbox, ReviewItem, User
+from . import audit, clock, workflow
+from .models import (Interaction, Lead, LeadMerge, OptOut, PublicInbox, ReviewExtra,
+                     ReviewItem, User)
 from .protect import Protector
 from .scrub import scrub
+from .workflow import Refused
 
 log = logging.getLogger("educrm")
 WHATSAPP_WINDOW = timedelta(hours=24)
@@ -70,14 +72,6 @@ TEMPLATES = {
 }
 
 
-class Refused(Exception):
-    """A rule stopped the contact. `code` goes to the audit log, `text` to the screen."""
-
-    def __init__(self, code, text):
-        super().__init__(code)
-        self.code, self.text = code, text
-
-
 # ---- reading ----
 
 def ist(moment: datetime) -> str:
@@ -114,6 +108,9 @@ def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
         raise Refused("not_outbound", "You cannot send on that channel.")
     if opt_out_of(db, lead.id):
         raise Refused("opted_out", "This student has opted out. No channel may be used.")
+    if workflow.held_for_guardian(db, lead.id):
+        raise Refused("guardian_consent", "This student is under 18. Record a guardian's "
+                                          "consent before making contact.")
 
     kind = adapter.kind
     if template:
@@ -173,7 +170,7 @@ def opt_out(db: Session, settings, lead_id: int, source: str, actor_id=None) -> 
         db.add(OptOut(lead_id=lead_id, source=source, created_at=clock.now()))
         audit.append(db, settings.audit_key, "optout.added", actor_id=actor_id,
                      lead_id=lead_id, detail=source)
-        db.flush()
+        workflow.record_consent(db, settings, lead_id, "contact", False, source, actor_id)
 
 
 def _opt_in(db, settings, lead_id, source, actor_id) -> None:
@@ -182,7 +179,7 @@ def _opt_in(db, settings, lead_id, source, actor_id) -> None:
         db.delete(row)
         audit.append(db, settings.audit_key, "optout.removed", actor_id=actor_id,
                      lead_id=lead_id, detail=source)
-        db.flush()
+        workflow.record_consent(db, settings, lead_id, "contact", True, source, actor_id)
 
 
 # ---- identity ----
@@ -238,6 +235,7 @@ def merge(db: Session, settings, protector: Protector, keep: Lead, drop: Lead,
     if not same and confirmed_by is None:
         raise Refused("needs_confirmation", "A team lead must confirm this merge.")
     db.execute(update(Interaction).where(Interaction.lead_id == drop.id).values(lead_id=keep.id))
+    workflow.merge_details(db, keep, drop)
     db.add(LeadMerge(lead_id=drop.id, into_id=keep.id, created_at=clock.now()))
     db.flush()
     audit.append(db, settings.audit_key, "lead.merged", lead_id=keep.id,
@@ -250,8 +248,8 @@ def merge(db: Session, settings, protector: Protector, keep: Lead, drop: Lead,
 # ---- inbound ----
 
 def receive(db: Session, settings, protector: Protector, channel: str, *, phone="", email="",
-            text="", name="", course="", city="", simulated=False, actor_id=None,
-            created_at=None) -> None:
+            text="", name="", course="", city="", age=None, consent=False,
+            simulated=False, actor_id=None, created_at=None) -> None:
     """Take in one message or call. Returns nothing on purpose: telling the
     caller what matched would let them look people up by number. Caller commits."""
     adapter = ADAPTERS[channel]
@@ -272,6 +270,11 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
             except Refused:
                 pass  # no email or phone on file: a team lead decides
 
+    if reason == "new_contact" and word not in STOP and (owner := workflow.least_busy(db)):
+        lead = _new_lead(db, settings, protector, owner, phone, email, name, course, city,
+                         actor_id, "allocated")
+        reason, ids = "one", [lead.id]
+
     if word in STOP:  # honoured at once, for everyone it could be
         for lead_id in ids:
             opt_out(db, settings, lead_id, channel, actor_id)
@@ -284,6 +287,8 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
                     from_hash=protector.phone_hash(phone) if phone else "")
         audit.append(db, settings.audit_key, "channel.received", actor_id=actor_id,
                      lead_id=ids[0], detail=f"{channel} {adapter.kind} interaction={item.id}")
+        _said_about_self(db, settings, ids[0], channel, age, consent)
+        workflow.student_wrote(db, ids[0])
         return
     row = ReviewItem(
         reason=reason, candidates=",".join(map(str, ids[:40])), channel=channel,
@@ -293,8 +298,33 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
         created_at=created_at or clock.now())
     db.add(row)
     db.flush()
+    db.add(ReviewExtra(item_id=row.id, age=age, consent=consent))
     audit.append(db, settings.audit_key, "review.queued", actor_id=actor_id,
                  detail=f"{reason} {channel} review={row.id}")
+
+
+def _said_about_self(db, settings, lead_id, channel, age, consent) -> None:
+    """Age and consent from a website form. Unverified, so an age is used only
+    if we have none, and consent never undoes an opt-out."""
+    if age is not None and workflow.details(db, lead_id).age is None:
+        workflow.set_age(db, settings, lead_id, age)
+    if consent and opt_out_of(db, lead_id) is None:
+        workflow.record_consent(db, settings, lead_id, "contact", True, channel)
+
+
+def _new_lead(db, settings, protector, owner, phone, email, name, course, city,
+              actor_id, why) -> Lead:
+    lead = Lead(full_name=scrub(name, 100) or "Name not given", city=scrub(city, 50) or "Not given",
+                course=scrub(course, 80) or "Not given", stage="New",
+                phone_enc=protector.encrypt(phone), phone_hash=protector.phone_hash(phone),
+                email_enc=protector.encrypt(email), email_hash=protector.email_hash(email),
+                team_id=owner.team_id, owner_id=owner.id, created_at=clock.now())
+    db.add(lead)
+    db.flush()
+    workflow.details(db, lead.id)  # due today
+    audit.append(db, settings.audit_key, "lead.created", actor_id=actor_id, lead_id=lead.id,
+                 detail=f"{why} owner={owner.id}")
+    return lead
 
 
 def collect_public(db: Session, settings, protector: Protector) -> None:
@@ -322,6 +352,10 @@ def attach(db: Session, settings, protector: Protector, item: ReviewItem, lead: 
                from_hash=protector.phone_hash(phone) if phone else "")
     if item.wants_stop:
         opt_out(db, settings, lead.id, item.channel, user.id)
+    extra = db.get(ReviewExtra, item.id)
+    if extra:
+        _said_about_self(db, settings, lead.id, item.channel, extra.age, extra.consent)
+    workflow.student_wrote(db, lead.id)
     item.status = "done"
     audit.append(db, settings.audit_key, "review.attached", actor_id=user.id, lead_id=lead.id,
                  detail=f"review={item.id} interaction={row.id}")
@@ -330,15 +364,8 @@ def attach(db: Session, settings, protector: Protector, item: ReviewItem, lead: 
 def create_lead(db: Session, settings, protector: Protector, item: ReviewItem, owner: User,
                 user: User) -> Lead:
     phone, email = protector.decrypt(item.phone_enc), protector.decrypt(item.email_enc)
-    lead = Lead(full_name=item.name or "Name not given", city=item.city or "Not given",
-                course=item.course or "Not given", stage="New",
-                phone_enc=item.phone_enc, phone_hash=protector.phone_hash(phone),
-                email_enc=item.email_enc, email_hash=protector.email_hash(email),
-                team_id=owner.team_id, owner_id=owner.id, created_at=clock.now())
-    db.add(lead)
-    db.flush()
-    audit.append(db, settings.audit_key, "lead.created", actor_id=user.id, lead_id=lead.id,
-                 detail=f"review={item.id} owner={owner.id}")
+    lead = _new_lead(db, settings, protector, owner, phone, email, item.name, item.course,
+                     item.city, user.id, f"review={item.id}")
     attach(db, settings, protector, item, lead, user)
     # The same person's other waiting messages now have a home.
     for other in db.scalars(select(ReviewItem).where(
