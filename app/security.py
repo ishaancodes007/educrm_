@@ -50,8 +50,10 @@ def end_session(db: Session, token: str | None) -> int | None:
     return row.user_id
 
 
-def session_user(db: Session, settings: Settings, token: str | None) -> User | None:
-    """The logged-in user, or None. Expired sessions are removed."""
+def session_user(db: Session, settings: Settings, token: str | None,
+                 active: bool = True) -> User | None:
+    """The logged-in user, or None. Expired sessions are removed. A screen
+    refreshing itself passes active=False, so it cannot keep a session alive."""
     row = db.get(UserSession, _token_hash(token)) if token else None
     if row is None:
         return None
@@ -62,5 +64,6 @@ def session_user(db: Session, settings: Settings, token: str | None) -> User | N
         audit.append(db, settings.audit_key, "session.expired", actor_id=row.user_id)
         db.delete(row)
         return None
-    row.last_seen_at = now
+    if active:
+        row.last_seen_at = now
     return db.get(User, row.user_id)

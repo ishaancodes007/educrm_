@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+{% set open_id = 0 %}
+<div class="workspace queued">
+  {% include "_queue.html" %}
+  <article class="record"><div class="name">
+    {% if limit_text %}<h1>Hourly limit reached</h1><p>{{ limit_text }}</p>
+    {% elif queue.rows is none %}<h1>Student lists are closed for now</h1><p>You have opened this hour's limit of lists. Students you already opened are still available from your browser history.</p>
+    {% else %}<h1>Nobody is waiting</h1><p>Students appear here on the day of their next action, or as soon as they write. <a href="/pipeline">Open the pipeline</a> to plan ahead.</p>{% endif %}
+  </div></article>
+</div>
+{% endblock %}

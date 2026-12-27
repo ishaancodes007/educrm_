@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name | scrub }}, EduCRM{% endblock %}
+{% block content %}
+<div class="workspace{% if queue %} queued{% endif %}">
+  {% if queue %}{% include "_queue.html" %}{% endif %}
+  <article class="record">
+    <div class="name">
+      <div class="who">
+        <div><h1>{{ s.name | scrub }}</h1><p class="muted">{{ s.course }}, {{ s.city }}{% if s.age is not none %}. Age {{ s.age }}{% if s.minor %}, <span class="red">under 18</span>{% endif %}{% endif %}</p></div>
+        <div class="contact"><strong>{{ s.phone }}</strong><br><span class="muted">{{ s.email }}</span></div>
+      </div>
+      {% if s.dropped %}<p class="muted">Dropped{% if s.drop_reason %}: {{ s.drop_reason | lower }}{% endif %}.</p>
+      {% else %}<ol class="track" aria-label="Stage">{% for stage in s.track %}<li class="{{ 'now' if loop.index0 == s.at else 'past' if loop.index0 < s.at }}"{% if loop.index0 == s.at %} aria-current="step"{% endif %}>{{ stage }}</li>{% endfor %}</ol>{% endif %}
+    </div>
+    {% include "_notices.html" %}
+    {% if s.outcomes %}
+    <form class="panel" method="post" action="/leads/{{ s.id }}/outcome">
+      <h2>How did the call go?</h2>
+      <p class="muted">{{ s.call_label }} at {{ s.call_time }}. Click an outcome, or press its number, to save.</p>
+      <div class="fields">
+        <label>Note <input name="note" maxlength="2000" autocomplete="off"></label>
+        <label>Stage <select name="stage"><option value="">Set by the outcome</option>{% for stage in stages %}<option>{{ stage }}</option>{% endfor %}</select></label>
+        <label>Next action on <input type="date" name="next_on" min="{{ today }}"></label>
+      </div>
+      <div class="outcomes">
+        {% for number, key, label, stage, due in s.outcomes %}<button name="outcome" value="{{ key }}" data-key="{{ number }}"{% if loop.first %} autofocus{% endif %}>{{ number }}. {{ label }}<small>{{ stage }}{% if due %}, next {{ due }}{% endif %}</small></button>{% endfor %}
+      </div>
+    </form>
+    {% endif %}
+    {% include "_timeline.html" %}
+    {% include "_composer.html" %}
+  </article>
+  <aside class="side" aria-label="About {{ s.first | scrub }}">
+    {% include "_plan.html" %}
+    <section>
+      <h2>Permission to contact</h2>
+      <dl class="facts">
+        <dt>Student</dt><dd>{{ s.contact_state }}</dd>
+        {% if s.minor %}<dt>Guardian</dt><dd{% if s.held %} class="red"{% endif %}>{{ s.guardian_state }}</dd>{% endif %}
+        <dt>Age</dt><dd>{% if s.age is none %}Not recorded. Ask first: under 18 needs a guardian.{% else %}{{ s.age }}{% endif %}</dd>
+      </dl>
+      {% if s.minor %}
+      <form method="post" action="/leads/{{ s.id }}/consent" class="fields">
+        <input type="hidden" name="kind" value="guardian">
+        <label>Guardian's consent <select name="how">{% for key, label in consent_kinds.guardian[1].items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+        <div class="line"><button>Record guardian's consent</button></div>
+        <p class="muted">Simulated: nobody checks that this person is the guardian.</p>
+      </form>
+      {% endif %}
+      <details>
+        <summary>Change age or permission</summary>
+        <form method="post" action="/leads/{{ s.id }}/age" class="fields"><label>Age <input type="number" name="age" min="10" max="99" required></label><button>Save age</button></form>
+        <form method="post" action="/leads/{{ s.id }}/consent" class="fields">
+          <input type="hidden" name="kind" value="contact">
+          <label>Student's consent <select name="how">{% for key, label in consent_kinds.contact[1].items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+          <button>Record consent</button>
+        </form>
+        <div class="line">
+          <form method="post" action="/leads/{{ s.id }}/consent"><input type="hidden" name="kind" value="contact"><input type="hidden" name="withdraw" value="true"><button class="danger">Stop all contact</button></form>
+          {% if s.minor %}<form method="post" action="/leads/{{ s.id }}/consent"><input type="hidden" name="kind" value="guardian"><input type="hidden" name="withdraw" value="true"><button>Guardian withdrew</button></form>{% endif %}
+        </div>
+      </details>
+      {% if s.history %}
+      <details>
+        <summary>Permission history</summary>
+        <ul class="history">{% for record in s.history %}<li>{{ consent_kinds[record.kind][0] }}: {{ "given" if record.given else "withdrawn" }}. {{ way(record) }}. <span class="muted">{{ record.created_at | when }}{% if record.actor %}, {{ record.actor.full_name }}{% endif %}</span></li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+    </section>
+    <section>
+      <h2>Record</h2>
+      <dl class="facts"><dt>Student ID</dt><dd>{{ s.id }}</dd><dt>Counsellor</dt><dd>{{ s.owner }}</dd><dt>Joined</dt><dd>{{ s.created }}</dd></dl>
+      {% if counsellors %}
+      <form method="post" action="/leads/{{ s.id }}/reassign" class="line"><select name="owner_id" aria-label="Counsellor">{% for id, name in counsellors %}<option value="{{ id }}"{% if id == s.owner_id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><button>Reassign {{ s.first | scrub }}</button></form>
+      {% endif %}
+      <p class="muted">{{ used }} of {{ limit }} students opened in the past hour.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

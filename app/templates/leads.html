@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Leads</h1>
-{% include "_lead_table.html" %}
+<div class="sheet">
+  <div class="head"><h1>Students <span class="updating" id="updating">Updating</span></h1>{% include "_find.html" %}</div>
+  <section>{% include "_lead_table.html" %}</section>
+</div>
 {% endblock %}

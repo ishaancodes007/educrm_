@@ -5,22 +5,25 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import access, channels, workflow
+from .config import COURSES
 from .models import Lead, User
 from .protect import mask_email, mask_phone
+from .scrub import scrub
 
 MAX_ID = 2**63 - 1
 SIMULATED = ("whatsapp", "sms", "email", "call", "video")
-REVIEW_REASONS = {"new_contact": "New contact", "several": "Matches several leads",
+REVIEW_REASONS = {"new_contact": "New contact", "several": "Matches several students",
                   "conflict": "Phone and email disagree"}
 
 
 def add(app: FastAPI, crm) -> None:
     settings, protector = crm.settings, crm.protector
 
-    def refuse(request, db, user, lead, refused: channels.Refused, what: str):
+    def refuse(request, db, user, lead, refused: channels.Refused, what: str,
+               draft=None):
         crm.record(db, "channel.refused", actor_id=user.id, lead_id=lead.id,
                    detail=f"{what} {refused.code}")
-        return crm.lead_page(request, user, db, lead, 409, refused.text)
+        return crm.lead_page(request, user, db, lead, 409, refused.text, draft=draft)
 
     # ---- contact a lead, always by lead ID ----
 
@@ -37,9 +40,9 @@ def add(app: FastAPI, crm) -> None:
         except channels.Refused as refused:
             # Only a known channel name is logged, never what was typed.
             known = channel if channel in channels.ADAPTERS else "unknown"
-            return refuse(request, db, user, lead, refused, known)
+            return refuse(request, db, user, lead, refused, known, (known, scrub(text)))
         db.commit()
-        return RedirectResponse(f"/leads/{lead.id}", status_code=303)
+        return RedirectResponse(f"/leads/{lead.id}?done={channel}", status_code=303)
 
     @app.post("/leads/{lead_id}/visit")
     def visit(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
@@ -50,7 +53,7 @@ def add(app: FastAPI, crm) -> None:
             return refusal
         channels.log_visit(db, settings, user, lead, text)
         db.commit()
-        return RedirectResponse(f"/leads/{lead.id}", status_code=303)
+        return RedirectResponse(f"/leads/{lead.id}?done=walkin", status_code=303)
 
     @app.post("/leads/{lead_id}/optout")
     def optout(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
@@ -79,7 +82,7 @@ def add(app: FastAPI, crm) -> None:
     def not_reviewer(request, db, user):
         crm.record(db, "review.refused", actor_id=user.id, detail="not_permitted")
         db.commit()
-        return crm.message(request, 403, "Not allowed", "Only team leads can review messages.", user)
+        return crm.message(request, 403, "Not allowed", "Team leads and the manager sort unclear messages. Ask your team lead.", user)
 
     def visible(db, user, lead_id):
         return db.scalar(access.visible_leads(user).where(Lead.id == lead_id))
@@ -124,7 +127,7 @@ def add(app: FastAPI, crm) -> None:
         # Looked up through the same filter as the page, so IDs cannot be guessed.
         item = next((i for i in access.open_reviews(db, user) if i.id == item_id), None)
         if item is None:
-            return review_page(request, db, user, 404, "That item is no longer open.")
+            return review_page(request, db, user, 404, "Someone has already dealt with that message.")
         lead = visible(db, user, lead_id)
         error = None
         if action == "attach" and lead:
@@ -132,7 +135,7 @@ def add(app: FastAPI, crm) -> None:
         elif action == "merge" and lead:
             other = visible(db, user, other_id)
             if other is None or not {lead.id, other.id} <= access.candidate_ids(item):
-                error = "Choose two of the leads listed for this item."
+                error = "Choose two of the students listed for this message."
             else:
                 try:
                     channels.merge(db, settings, protector, lead, other, confirmed_by=user)
@@ -152,11 +155,45 @@ def add(app: FastAPI, crm) -> None:
             item.status = "done"
             crm.record(db, "review.dismissed", actor_id=user.id, detail=f"review={item.id}")
         else:
-            error = "Choose one of your team's leads."
+            error = "Choose one of your team's students."
         if error:
             return review_page(request, db, user, 409, error)
         db.commit()
         return RedirectResponse("/review", status_code=303)
+
+    # ---- walk-ins at the front desk ----
+
+    @app.get("/walkin")
+    def walkin_form(request: Request, saved: bool = False,
+                    user: User = Depends(crm.current_user)):
+        return crm.page(request, "walkin.html", user=user, courses=COURSES, saved=saved)
+
+    @app.post("/walkin")
+    def walkin(request: Request, name: str = Form("", max_length=100),
+               phone: str = Form("", max_length=30), email: str = Form("", max_length=200),
+               age: str = Form("", max_length=3), course: str = Form("", max_length=80),
+               city: str = Form("", max_length=50), text: str = Form("", max_length=2000),
+               consent: bool = Form(False), user: User = Depends(crm.current_user),
+               db: Session = Depends(crm.get_db)):
+        error = None
+        if age and not (age.isdecimal() and 10 <= int(age) <= 99):
+            error = "Give an age between 10 and 99, or leave it empty."
+        elif not name.strip():
+            error = "Write the student's name."
+        else:
+            try:
+                channels.receive(db, settings, protector, "walkin", phone=phone, email=email,
+                                 text=text, name=name, city=city, age=int(age) if age else None,
+                                 course=course if course in COURSES else "", consent=consent,
+                                 actor_id=user.id)
+            except channels.Refused as refused:
+                error = refused.text
+        db.commit()
+        if error:
+            return crm.page(request, "walkin.html", 400, user=user, courses=COURSES,
+                            error=f"{error} Nothing was saved.")
+        # The same answer whoever it matched, as on the public site.
+        return RedirectResponse("/walkin?saved=true", status_code=303)
 
     # ---- simulator: plays the student's side ----
 
@@ -188,7 +225,7 @@ def add(app: FastAPI, crm) -> None:
                 if refusal:
                     return refusal
             else:
-                return simulator_page(request, user, 400, "The lead ID must be a number.")
+                return simulator_page(request, user, 400, "The student ID must be a number.")
             sender = protector.decrypt(chosen.email_enc if by_email else chosen.phone_enc)
         try:
             channels.receive(db, settings, protector, channel, text=text, simulated=True,

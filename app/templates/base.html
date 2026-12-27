@@ -4,24 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"429","swap":true,"error":true},{"code":"[45]..","swap":false,"error":true}]}'>
-  <title>EduCRM</title>
+  <title>{% block title %}EduCRM{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/tokens.css">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <strong>EduCRM</strong>
+  {% macro tab(url, text, also="") %}<a href="{{ url }}"{% if path == url or (also and path.startswith(also)) %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+  <a class="skip" href="#content">Skip to the page</a>
+  <header class="top">
+    <span class="brand">EduCRM</span>
     {% if user %}
-    <nav>
-      <a href="/home">Home</a> <a href="/leads">Leads</a>
-      {% if user.role != "counsellor" %}<a href="/review">Review queue</a>{% endif %}
-      {% if simulator %}<a href="/simulator">Simulator</a>{% endif %}
-      {% if user.role == "manager" %}<a href="/audit">Audit log</a> <a href="/devices">Devices</a>{% endif %}
-      <span>{{ user.full_name }} · {{ user.role.replace("_", " ") }}{% if user.team %} · {{ user.team.name }}{% endif %}</span>
-      <form method="post" action="/logout"><button>Log out</button></form>
+    <nav aria-label="Main">
+      {{ tab("/home", {"counsellor": "Today", "team_lead": "Team", "manager": "Overview"}[user.role]) }}
+      {{ tab("/leads", "Students", "/leads/") }}
+      {{ tab("/pipeline", "Pipeline") }}
+      {{ tab("/walkin", "Walk-in") }}
+      {% if user.role != "counsellor" %}{{ tab("/review", "Review queue") }}{% endif %}
+      {% if user.role == "manager" %}{{ tab("/devices", "Security") }}{{ tab("/audit", "Audit log") }}{% endif %}
+      {% if simulator %}<a class="demo" href="/simulator"{% if path == "/simulator" %} aria-current="page"{% endif %}>Demo tool: simulator</a>{% endif %}
     </nav>
+    <span class="muted narrow">{{ device }}, registered</span>
+    <strong>{{ user.full_name }}</strong>
+    <form method="post" action="/logout"><button class="plain">Sign out</button></form>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main id="content">{% block content %}{% endblock %}</main>
 </body>
 </html>

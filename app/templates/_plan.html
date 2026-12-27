@@ -1,0 +1,16 @@
+<section id="plan"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2>Next action</h2>
+  <p{% if s.late %} class="red"{% endif %}>{{ s.plan }}</p>
+  <div class="line">
+    {% if s.blocked.call %}<p class="muted">{% if s.held or s.opt_out %}Contact is blocked for now.{% else %}{{ s.blocked.call }}{% endif %}</p>
+    {% else %}<form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="call"><button class="main" data-key="c">Call {{ s.first | scrub }}</button></form><span class="muted">or press C</span>{% endif %}
+  </div>
+  <details>
+    <summary>Change stage or date</summary>
+    <form method="post" action="/leads/{{ s.id }}/stage" class="fields">
+      <label>Stage <select name="stage">{% for stage in stages %}<option{% if stage == s.stage %} selected{% endif %}>{{ stage }}</option>{% endfor %}</select></label>
+      <label>Next action on <input type="date" name="next_on" min="{{ today }}"></label>
+      <button>Save plan</button>
+    </form>
+  </details>
+</section>

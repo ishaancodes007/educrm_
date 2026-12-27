@@ -235,3 +235,45 @@ As in Stage 3. For demo data, see "Upgrading from an earlier stage" in `README.m
 - A separated 8 or 9 digit number, such as a landline without its area code, is
   now kept, as the plan asks.
 - No existing masking test was changed. Every example in the plan is a test.
+
+## Stage 5, part B: done
+
+The screens follow the owner's design guide (the "admissions register"). Its rules
+are in `CLAUDE.md`, and `slop.sh` checks for them.
+
+### Built
+
+- Student page: queue on the left, one timeline in the middle with the message box
+  under it, next action, permission and record on the right.
+- **Today** opens the next student by itself. New messages appear within 5 seconds
+  and the queue reorders. This does not keep an idle session alive.
+- After a call: outcome, note, stage and next date on one panel. Keyboard: C calls,
+  1 to 5 save the outcome, Enter opens the next student.
+- Pipeline, find by name, walk-in form, team and manager pages, and a security page
+  with the latest refused attempts, the audit chain result and the devices.
+- The blocked page shows the reason, who can help, the time and a reference number
+  that the manager can find on the security page.
+- A faint watermark with user, computer and time on every student record.
+- Demo data with conversations, in English, Hindi and Marathi. All of it is
+  invented and marked synthetic in `README.md` and in the seed code.
+
+### Tested
+
+379 tests pass on Linux. Every page was checked in Chromium at 1280, 1366 and 1440
+pixels wide for overlaps and clipped text. A browser run covered a live message, the
+keyboard flow, the review queue and revoking a device. A Stage 4 database was opened.
+
+**Not tested:** Windows for this stage, and Firefox or Safari.
+
+### Departures from the plan and the guide
+
+- Where they differ, the guide won on looks: no cards, badges or tiles, and the
+  message box is below the timeline.
+- Masks use bullets instead of asterisks. The masking tests changed for that symbol
+  only; the same two digits are shown as before.
+- Two CSS files, `tokens.css` and `style.css`, and 8 lines of our own JavaScript.
+- Next actions have a date, not a time.
+- There is no settings page and no page with a counsellor's own figures.
+- Find, the pipeline and the queue each count towards the hourly list limit. A
+  search is logged as a keyed code, never the name typed.
+- The watermark only discourages photographs. It cannot stop them.

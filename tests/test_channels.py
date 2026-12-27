@@ -71,7 +71,7 @@ def test_every_channel_lands_on_one_timeline(login, crm):
     for channel in ("whatsapp", "sms", "email", "call", "video"):
         assert f"in {channel}" in page and f"out {channel}" in page
     assert "came with parents" in page and "from the website" in page
-    assert page.count('class="tag">simulated') == 10
+    assert page.count('class="sim">simulated') == 10
     assert len({row.lead_id for row in crm.rows()}) == 1 and len(crm.rows()) == 12
 
 
@@ -274,7 +274,7 @@ def test_team_lead_confirms_a_merge(login, crm, db):
     crm.change(3, phone=phone(1))
     crm.inbound("sms", phone=phone(1), text="who am I")
     client = login("lead1")
-    assert "Matches several leads" in client.get("/review").text
+    assert "Matches several students" in client.get("/review").text
     response = client.post("/review/1", data={"action": "merge", "lead_id": 1, "other_id": 3})
     assert response.status_code == 303
     assert db.events("lead.merged")[-1].actor_id == db.user("lead1").id
@@ -299,7 +299,7 @@ def test_new_contact_becomes_one_allocated_lead(login, crm, db):
     assert [(r.lead_id, r.body) for r in crm.rows()] == [(301, "first"), (301, "second")]
     assert crm.rows(ReviewItem) == []
     page = login("manager").get("/leads/301").text
-    assert "********99" in page and "99999" not in page and "not given" in page  # no email
+    assert "••••••••99" in page and "99999" not in page and "not given" in page  # no email
 
 
 def test_stop_from_a_stranger_creates_no_lead(crm, db):

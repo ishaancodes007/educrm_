@@ -94,6 +94,7 @@ def create_public_app(settings) -> FastAPI:
     limit = HourlyLimit(settings.public_posts_per_hour, settings.public_posts_per_hour_total)
     secret = public_secret(settings)
     templates = Jinja2Templates(directory=HERE / "templates")
+    templates.env.globals["office"] = settings.office_name
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.engine = engine
@@ -116,7 +117,7 @@ def create_public_app(settings) -> FastAPI:
                 response = await call_next(request)
         except Exception as error:
             log.error("Unhandled %s", type(error).__name__)
-            response = HTMLResponse("Something went wrong.", status_code=500)
+            response = HTMLResponse("Your message was not sent. Please go back and try again.", status_code=500)
         response.headers.update(HEADERS)
         return response
 

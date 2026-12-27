@@ -1,40 +1,31 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Review queue</h1>
-<p>{{ total }} open{% if total > items | length %}, oldest {{ items | length }} shown{% endif %}. Messages land here when they do not clearly belong to one lead.</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-{% for item in items %}
-<section class="card">
-  <h2>{{ item.reason }}</h2>
-  <p><strong>{{ item.channel }}</strong>
-    {% if item.simulated %}<span class="tag">simulated</span>{% endif %}
-    <span class="muted">{{ item.created_at | ist }}</span><br>
-    {{ item.name or "No name given" }}{% if item.phone %} · {{ item.phone }}{% endif %}{% if item.email %} · {{ item.email }}{% endif %}{% if item.course %} · {{ item.course }}{% endif %}</p>
-  {% if item.body %}<blockquote>{{ item.body | scrub }}</blockquote>{% endif %}
-  {% if item.stop %}<p class="error">Asked not to be contacted.</p>{% endif %}
-  {% if item.hidden %}<p class="muted">{{ item.hidden }} possible lead(s) belong to another team.</p>{% endif %}
-  <div class="actions">
-    {% for id, name in item.leads %}
-    <form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="attach"><input type="hidden" name="lead_id" value="{{ id }}"><button>Add to {{ name | scrub }} (ID {{ id }})</button></form>
-    {% endfor %}
+<div class="sheet">
+  <div class="head"><div><h1>{{ total }} message{{ "" if total == 1 else "s" }} to sort</h1><p class="muted">These do not clearly belong to one student.{% if total > items | length %} The {{ items | length }} oldest are shown.{% endif %}</p></div></div>
+  {% if error %}<p class="bar stop" role="alert"><span class="red">{{ error }}</span> Nothing was changed.</p>{% endif %}
+  {% for item in items %}
+  <div class="row"><span class="margin">{{ item.created_at | when }}</span>
+    <div class="body fields">
+      <div>
+        {% if item.simulated %}<span class="sim">simulated</span>{% endif %}
+        <h2>{{ item.reason }}</h2>
+        <p>{{ item.channel }} from {{ item.name or "someone who gave no name" }}{% if item.phone %}, {{ item.phone }}{% endif %}{% if item.email %}, {{ item.email }}{% endif %}{% if item.course %}. {{ item.course }}{% endif %}</p>
+        {% if item.body %}<p>“{{ item.body | scrub }}”</p>{% endif %}
+        {% if item.stop %}<p class="red">Asked not to be contacted.</p>{% endif %}
+        {% if item.hidden %}<p class="muted">{{ item.hidden }} possible student{{ "" if item.hidden == 1 else "s" }} with another team.</p>{% endif %}
+      </div>
+      {% if item.leads %}<div class="line">{% for id, name in item.leads %}<form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="attach"><input type="hidden" name="lead_id" value="{{ id }}"><button>Add to {{ name | scrub }}, ID {{ id }}</button></form>{% endfor %}</div>{% endif %}
+      {% if item.leads | length > 1 %}
+      <form method="post" action="/review/{{ item.id }}" class="line"><input type="hidden" name="action" value="merge"><span>Same person: keep</span><select name="lead_id" aria-label="Student to keep">{% for id, name in item.leads %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select><span>and merge in</span><select name="other_id" aria-label="Student to merge in">{% for id, name in item.leads | reverse %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select><button>Merge students</button></form>
+      {% endif %}
+      <div class="line">
+        <form method="post" action="/review/{{ item.id }}" class="line"><input type="hidden" name="action" value="new"><select name="owner_id" aria-label="Counsellor"><option value="0">Counsellor with fewest open students</option>{% for id, name in counsellors %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select><button>Create student</button></form>
+        <form method="post" action="/review/{{ item.id }}" class="line"><input type="hidden" name="action" value="attach"><input name="lead_id" type="number" min="1" required aria-label="Student ID" placeholder="Student ID"><button>Add to this ID</button></form>
+        <form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="dismiss"><button>Dismiss message</button></form>
+      </div>
+    </div>
   </div>
-  {% if item.leads | length > 1 %}
-  <form method="post" action="/review/{{ item.id }}" class="actions">
-    <input type="hidden" name="action" value="merge">
-    <label>Same person: keep <select name="lead_id">{% for id, name in item.leads %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select></label>
-    <label>and merge in <select name="other_id">{% for id, name in item.leads | reverse %}<option value="{{ id }}">{{ id }}</option>{% endfor %}</select></label>
-    <button>Confirm merge</button>
-  </form>
-  {% endif %}
-  <div class="actions">
-    <form method="post" action="/review/{{ item.id }}" class="actions">
-      <input type="hidden" name="action" value="new">
-      <label>New lead for <select name="owner_id"><option value="0">Fewest open leads</option>{% for id, name in counsellors %}<option value="{{ id }}">{{ name }}</option>{% endfor %}</select></label>
-      <button>Create lead</button>
-    </form>
-    <form method="post" action="/review/{{ item.id }}" class="actions"><input type="hidden" name="action" value="attach"><label>Add to lead ID <input name="lead_id" type="number" min="1" required></label><button>Add</button></form>
-    <form method="post" action="/review/{{ item.id }}"><input type="hidden" name="action" value="dismiss"><button>Dismiss</button></form>
-  </div>
-</section>
-{% endfor %}
+  {% else %}<div class="row"><span class="margin"></span><p class="body">Nothing to sort. A message comes here when its phone and email point to different students.</p></div>
+  {% endfor %}
+</div>
 {% endblock %}

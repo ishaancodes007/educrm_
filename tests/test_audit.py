@@ -28,11 +28,12 @@ def make_some_events(app, login):
 def test_logins_views_and_refusals_are_recorded_by_id(app, login, db):
     make_some_events(app, login)
     me, manager = db.user("counsellor1").id, db.user("manager").id
-    got = [(e.action, e.actor_id, e.lead_id, e.detail) for e in db.events()]
+    got = [(e.action, e.actor_id, e.lead_id, e.detail.split(" ids=")[0]) for e in db.events()]
     assert got == [
         ("login.failed", manager, None, ""),
         ("login.success", me, None, ""),
         ("lead.view", me, 1, ""),
+        ("list.view", me, None, "page=home"),  # the queue beside the student
         ("lead.refused", me, 2, "not_permitted"),
         ("lead.refused", me, None, "not_found"),  # typed number is not stored
         ("logout", me, None, ""),
@@ -58,7 +59,7 @@ def test_database_refuses_to_change_the_log(app, login, settings, statement):
 def test_verify_command_passes_on_an_untouched_log(app, login, settings, capsys):
     make_some_events(app, login)
     assert verify_audit.main([], settings) == 0
-    assert "OK: Chain intact: 6 events." in capsys.readouterr().out
+    assert "OK: Chain intact: 7 events." in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("tamper,expected", [
@@ -77,7 +78,7 @@ def test_verify_command_detects_tampering(app, login, settings, capsys, tamper, 
 def test_cut_off_tail_is_caught_with_a_noted_head_hash(app, login, settings, db, capsys):
     make_some_events(app, login)
     head = db.events()[-1].hash
-    raw(settings, "DROP TRIGGER audit_no_delete", "DELETE FROM audit_events WHERE id = 6")
+    raw(settings, "DROP TRIGGER audit_no_delete", "DELETE FROM audit_events WHERE id = 7")
     assert verify_audit.main(["--expect-head", head], settings) == 1
     assert "newer events were removed" in capsys.readouterr().out
 

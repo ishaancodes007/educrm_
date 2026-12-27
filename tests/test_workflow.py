@@ -182,7 +182,7 @@ def test_counsellor_home_lists_own_due_leads(login, crm, db):
            if x.owner_id == me and details[x.id] and details[x.id] <= clock.today()}
     page = login("counsellor1").get("/home").text
     assert due and set(listed_ids(page)) == due
-    assert "overdue" in page and "Review queue" not in page
+    assert f"{len(due)} students to contact" in page and "Review queue" not in page
 
 
 def test_team_lead_home(login, crm):
@@ -191,8 +191,8 @@ def test_team_lead_home(login, crm):
     late = {x.id for x in crm.rows(Lead)
             if x.team_id == 1 and details[x.id] and details[x.id] < clock.today()}
     assert set(listed_ids(page)) <= late and len(listed_ids(page)) == min(25, len(late))
-    assert f"{len(late)} overdue" in page
-    assert "Counsellor One" in page and "Counsellor Four" not in page and "Review queue: 0" in page
+    assert f"{len(late)} late" in page
+    assert "Asha Menon" in page and "Kavitha Subramanian" not in page and "Review queue: 0" in page
 
 
 def test_manager_home_shows_totals_and_no_names(login, crm):
@@ -213,7 +213,7 @@ def test_home_counts_towards_the_list_limit(app, settings, login):
     assert [client.get(f"/leads?page={n}").status_code for n in (1, 2)] == [200, 200]
     page = client.get("/home")
     assert page.status_code == 200 and listed_ids(page.text) == []
-    assert "list limit" in page.text
+    assert "limit of student lists" in page.text
 
 
 # ---- age and consent ----
@@ -235,7 +235,7 @@ def test_outreach_to_a_minor_waits_for_guardian_consent(login, crm, db):
     client.post(f"/leads/{MINOR}/consent", data={"kind": "guardian", "how": "code"})
     page = client.get(f"/leads/{MINOR}").text
     assert "Code sent to the guardian (simulated)" in page
-    assert "Nobody checks that the person is really the guardian" in page
+    assert "nobody checks that this person is the guardian" in page
     assert call(client, MINOR).status_code == 303
     client.post(f"/leads/{MINOR}/consent", data={"kind": "guardian", "withdraw": "true"})
     assert call(client, MINOR).status_code == 409

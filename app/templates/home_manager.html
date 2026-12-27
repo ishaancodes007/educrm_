@@ -1,13 +1,44 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Overview</h1>
-{% set heading = "Team" %}{% include "_pipeline.html" %}
-<p class="muted">Conversion is enrolled leads as a share of all leads, dropped ones included.</p>
-<dl>
-  <dt>Overdue</dt><dd>{{ overdue }} leads</dd>
-  <dt>On hold</dt><dd>{{ held }} under-18s waiting for guardian consent</dd>
-  <dt>Review queue</dt><dd><a href="/review">{{ reviews }} open</a></dd>
-  <dt>Audit log</dt><dd><a href="/audit" class="{{ 'ok' if ok else 'error' }}">{{ chain }}</a></dd>
-  <dt>Devices</dt><dd><a href="/devices">{{ devices.get("active", 0) }} active, {{ devices.get("revoked", 0) }} revoked</a></dd>
-</dl>
+<div class="sheet">
+  <div class="head"><div><h1>{{ everyone.stages.Enrolled }} of {{ everyone.total }} students have enrolled</h1><p class="muted">That is {{ everyone.conversion }}% of everyone, including the {{ everyone.stages.Dropped }} who dropped out. {{ new }} joined in the past 7 days, {{ before }} in the 7 days before.</p></div></div>
+  <div class="two">
+    <section>
+      <h2>How far students get</h2>
+      <p>Most open students are at {{ busiest }}: {{ everyone.stages[busiest] }}.</p>
+      <table>
+        <thead><tr><th>Stage</th><th class="n">Reached it</th><th><span class="hidden">Share</span></th><th class="n">There now</th></tr></thead>
+        <tbody>{% for stage, reached, share, now in funnel %}<tr><td>{{ stage }}</td><td class="n">{{ reached }}</td><td><svg class="meter" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ share }}%"><rect width="{{ share }}" height="10"/></svg></td><td class="n">{{ now }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="muted">Students who dropped out are not counted here.</p>
+    </section>
+    <section>
+      <h2>Where students come from</h2>
+      <p>{% if sources %}{{ sources[0][0] }} brought the most: {{ sources[0][1] }} students.{% else %}No students yet. The public site and walk-ins bring them in.{% endif %}</p>
+      <table>
+        <thead><tr><th>First contact</th><th class="n">Students</th><th class="n">Enrolled</th><th class="n">Conversion</th></tr></thead>
+        <tbody>{% for label, count, enrolled, rate in sources %}<tr><td>{{ label }}</td><td class="n">{{ count }}</td><td class="n">{{ enrolled }}</td><td class="n">{{ rate }}%</td></tr>{% endfor %}
+        <tr class="total"><td>All</td><td class="n">{{ everyone.total }}</td><td class="n">{{ everyone.stages.Enrolled }}</td><td class="n">{{ everyone.conversion }}%</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+  <div class="two">
+    <section>
+      <h2>Teams</h2>
+      <table>
+        <thead><tr><th>Team</th><th class="n">Late</th><th class="n">Open</th><th class="n">Enrolled</th><th class="n">All</th><th class="n">Conversion</th></tr></thead>
+        <tbody>{% for row in teams + [everyone] %}<tr{% if loop.last %} class="total"{% endif %}><td>{{ row.name }}</td><td class="n{% if row.late %} red{% endif %}">{{ row.late }}</td><td class="n">{{ row.open }}</td><td class="n">{{ row.stages.Enrolled }}</td><td class="n">{{ row.total }}</td><td class="n">{{ row.conversion }}%</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Office</h2>
+      <table><tbody>
+        <tr><td>Under-18s waiting for a guardian</td><td>{{ held }}</td></tr>
+        <tr><td>Messages to sort</td><td><a href="/review">{{ reviews }} open</a></td></tr>
+        <tr><td>Audit log</td><td><a href="/audit"{% if not ok %} class="red"{% endif %}>{{ chain }}</a></td></tr>
+        <tr><td>Office computers</td><td><a href="/devices">{{ devices.get("active", 0) }} active, {{ devices.get("revoked", 0) }} revoked</a></td></tr>
+      </tbody></table>
+    </section>
+  </div>
+</div>
 {% endblock %}

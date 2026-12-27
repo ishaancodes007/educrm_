@@ -1,11 +1,12 @@
 """The pipeline: stages, next actions, allocation, age and consent."""
 from datetime import date, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, Integer, and_, cast, func, select, update
 from sqlalchemy.orm import Session
 
 from . import audit, clock
 from .models import ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, User
+from .scrub import MAX_TEXT, scrub
 
 STAGES = ("New", "Contacted", "Counselled", "Applied", "Paid", "Enrolled", "Dropped")
 OPEN = STAGES[:5]  # these always have a next-action date
@@ -32,7 +33,7 @@ CONSENTS = {
 OTHER_WAYS = {"webform": "Ticked on the website (sender not verified)",
               "webchat": "Ticked in web chat (sender not verified)",
               "whatsapp": "WhatsApp message", "sms": "SMS message", "email": "Email message",
-              "call": "On a call", "video": "On a video call",
+              "walkin": "At the front desk", "call": "On a call", "video": "On a video call",
               "staff": "Told a staff member", "merge": "Carried over from a merged lead"}
 
 
@@ -85,22 +86,29 @@ def set_stage(db: Session, settings, user: User, lead: Lead, stage: str,
         lead.stage = stage
 
 
-def call_outcome(db: Session, settings, user: User, lead: Lead, outcome: str) -> None:
+def effect(stage: str, outcome: str) -> tuple[str, date | None]:
+    """The stage and next action an outcome leads to, unless the counsellor says otherwise."""
+    _label, target, days = OUTCOMES[outcome]
+    # An outcome never moves a student backwards; only "Dropped" can close one.
+    if target and (target == "Dropped" or STAGES.index(target) > STAGES.index(stage)):
+        stage = target
+    return stage, clock.today() + timedelta(days=days) if days and stage in OPEN else None
+
+
+def call_outcome(db: Session, settings, user: User, lead: Lead, outcome: str, note: str = "",
+                 stage: str = "", next_on: date | None = None) -> None:
     if outcome not in OUTCOMES:
         raise Refused("bad_outcome", "Choose an outcome from the list.")
     call = open_call(db, lead)
     if call is None:
         raise Refused("no_call", "There is no call waiting for an outcome.")
-    label, target, days = OUTCOMES[outcome]
-    call.status = label
-    stage = lead.stage
-    # An outcome never moves a lead backwards; only "Dropped" can close it.
-    if target and (target == "Dropped" or STAGES.index(target) > STAGES.index(stage)):
-        stage = target
+    usual_stage, usual_date = effect(lead.stage, outcome)
+    set_stage(db, settings, user, lead, stage or usual_stage, next_on or usual_date)
+    call.status = OUTCOMES[outcome][0]
+    if note := scrub(note):
+        call.body = f"{call.body} {note}".strip()[:MAX_TEXT]
     audit.append(db, settings.audit_key, "call.outcome", actor_id=user.id, lead_id=lead.id,
                  detail=f"{outcome} interaction={call.id}")
-    set_stage(db, settings, user, lead, stage,
-              clock.today() + timedelta(days=days) if days and stage in OPEN else None)
 
 
 def open_call(db: Session, lead: Lead) -> Interaction | None:
@@ -201,6 +209,16 @@ def held_for_guardian(db: Session, lead_id: int) -> bool:
         ConsentRecord.lead_id == lead_id, ConsentRecord.kind == "guardian")
         .order_by(ConsentRecord.id.desc()).limit(1))
     return not latest
+
+
+def held_sql() -> ColumnElement[bool]:
+    """held_for_guardian() for a query over leads joined with their details."""
+    latest = (select(ConsentRecord.given).where(ConsentRecord.lead_id == LeadDetail.lead_id,
+                                                ConsentRecord.kind == "guardian")
+              .order_by(ConsentRecord.id.desc()).limit(1).correlate(LeadDetail).scalar_subquery())
+    days = func.julianday(clock.today().isoformat()) - func.julianday(LeadDetail.age_on)
+    age = LeadDetail.age + cast(days / 366, Integer)
+    return and_(func.coalesce(age < ADULT, False), func.coalesce(latest, False).is_(False))
 
 
 def merge_details(db: Session, keep: Lead, drop: Lead) -> None:

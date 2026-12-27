@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Pipeline</h1><p class="muted">The five students longest in each stage. {{ enrolled }} have enrolled and {{ dropped }} have dropped out.</p></div></div>
+  <div class="columns">
+    {% for stage, count, rows in columns %}
+    <section>
+      <h2><span>{{ stage }}</span><span>{{ count }}</span></h2>
+      {% for days, lead in rows %}
+      <div class="row"><span class="margin">{{ days }} day{{ "" if days == 1 else "s" }}</span><span class="body"><a href="/leads/{{ lead.id }}">{{ lead.full_name | scrub }}</a><br><span class="muted narrow">{{ lead.course }}</span></span></div>
+      {% else %}<div class="row"><span class="margin"></span><span class="body muted">Nobody at this stage.</span></div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

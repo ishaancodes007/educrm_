@@ -1,0 +1,17 @@
+<div class="timeline" id="timeline" tabindex="0" aria-label="Timeline" hx-get="/leads/{{ s.id }}/updates?after={{ s.last_id }}" hx-trigger="every 5s" hx-swap="outerHTML">
+  {% for heading, items in timeline %}
+  <h2>{{ heading }}</h2>
+  {% for item in items %}
+  <article class="row {{ item.direction }}{% if item.fresh %} fresh{% endif %}">
+    <span class="margin">{{ item.time }}</span>
+    <div class="body">
+      {% if item.simulated %}<span class="sim">simulated</span>{% elif item.unverified %}<span class="sim">sender not verified</span>{% endif %}
+      <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ item.channel }}"/></svg><strong>{{ item.label }}</strong>{% if item.template %} template{% endif %} {{ item.who | scrub }}{% if item.status %}. {{ item.status }}{% endif %}
+      {% if item.body %}<p>{{ item.body | scrub }}</p>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+  {% else %}
+  <div class="row"><span class="margin">Now</span><p class="body">No contact yet. Every call, message and visit will be listed here. Start with a call.</p></div>
+  {% endfor %}
+</div>

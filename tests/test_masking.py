@@ -25,16 +25,16 @@ def assert_clean(text, values):
 
 
 def test_mask_functions():
-    assert mask_phone("+91 00000 00042") == "********42"
-    assert mask_email("priya.sharma7@example.com") == "p***@example.com"
-    assert mask_email("not-an-email") == "***"
-    assert mask_phone("12") == "******"
+    assert mask_phone("+91 00000 00042") == "••••••••42"
+    assert mask_email("priya.sharma7@example.com") == "p•••@example.com"
+    assert mask_email("not-an-email") == "•••"
+    assert mask_phone("12") == "••••••"
 
 
 def test_detail_page_shows_only_the_masked_values(login, db, settings):
     response = login("counsellor1").get("/leads/1")
-    assert "********01" in response.text
-    assert re.search(r"\w\*\*\*@example\.com", response.text)
+    assert "••••••••01" in response.text
+    assert re.search(r"\w•••@mail\.example", response.text)
     assert_clean(response.text, secrets_of(db, settings))
 
 

@@ -1,8 +1,0 @@
-<table>
-  <thead><tr><th>{{ heading }}</th>{% for stage in stages %}<th class="number">{{ stage }}</th>{% endfor %}<th class="number">Total</th><th class="number">Conversion</th></tr></thead>
-  <tbody>
-    {% for name, row in pipeline %}
-    <tr><td>{{ name }}</td>{% for stage in stages %}<td class="number">{{ row.counts[stage] }}</td>{% endfor %}<td class="number">{{ row.total }}</td><td class="number">{{ row.conversion }}%</td></tr>
-    {% endfor %}
-  </tbody>
-</table>

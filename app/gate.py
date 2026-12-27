@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from . import audit, clock
+from . import audit, clock, gate_page
 from .models import Device
 
 SECRET_HEADER = "x-educrm-proxy-secret"
@@ -25,11 +25,20 @@ FINGERPRINT_HEADER = "x-educrm-client-fingerprint"
 NO_CERTIFICATE = hashlib.sha256(b"").hexdigest()
 
 REASONS = {
-    "no_gateway": "This address cannot be used directly. Open EduCRM through the office HTTPS address.",
-    "ip_not_allowed": "This network address is not on the office allowlist.",
-    "no_certificate": "This browser did not present an office device certificate.",
+    "no_gateway": "This address cannot be used directly.",
+    "ip_not_allowed": "You are outside the office network.",
+    "no_certificate": "This browser has no office device certificate.",
     "unknown_device": "This device is not registered.",
-    "revoked_device": "Access for this device has been revoked.",
+    "revoked_device": "This device has been revoked.",
+}
+HELP = {
+    "no_gateway": "Open EduCRM through the office HTTPS address.",
+    "ip_not_allowed": "Student records open only in the office. If you are in the office, "
+                      "ask your manager to check the network allowlist.",
+    "no_certificate": "Student records open only on registered office computers. "
+                      "Ask your manager to set this one up.",
+    "unknown_device": "Ask your manager to add it.",
+    "revoked_device": "Ask your manager to restore it.",
 }
 
 
@@ -50,11 +59,8 @@ def ip_allowed(address: str, networks: list) -> bool:
     return any(ip in network for network in networks)
 
 
-def refusal_page(reason: str) -> str:
-    # Fixed text only: nothing from the request, no student data, no links.
-    return ('<!doctype html><html lang="en"><meta charset="utf-8"><title>EduCRM: access refused</title>'
-            f"<h1>Access refused</h1><p>{REASONS[reason]}</p>"
-            "<p>Ask your manager to register or restore this device.</p></html>")
+def refusal_page(reason: str, reference: int | None) -> str:
+    return gate_page.render(REASONS[reason], HELP[reason], reference)
 
 
 class Gate:
@@ -62,11 +68,11 @@ class Gate:
         self.settings = settings
         self.sessions = sessions
         self.networks = parse_allowlist(settings.allowed_ips)
-        self._logged = {}  # (reason, ip, fingerprint) -> last time written to the audit log
+        self._logged = {}  # (reason, ip, fingerprint) -> (last time logged, audit event ID)
         self._lock = threading.Lock()
 
-    def check(self, headers) -> tuple[str | None, int | None]:
-        """Return (refusal reason or None, device ID or None)."""
+    def check(self, headers) -> tuple[str | None, int | None, str, int | None]:
+        """Return (refusal reason or None, device ID, device name, audit event ID)."""
         ip = fingerprint = ""
         device = None
         secret = self.settings.proxy_secret
@@ -91,22 +97,28 @@ class Gate:
                     reason = "revoked_device"
                 else:
                     reason = None
-            device_id = device.id if device else None
-            if reason and self._should_log((reason, ip, fingerprint)):
-                # The record ID only: no IP address or anything the client typed.
-                audit.append(db, self.settings.audit_key, "gate.refused",
-                             detail=f"{reason} device={device_id}" if device_id else reason)
+            device_id, name = (device.id, device.name) if device else (None, "")
+            reference = None
+            if reason:
+                reference = self._last_logged((reason, ip, fingerprint))
+                if reference is None:
+                    # The record ID only: no IP address or anything the client typed.
+                    reference = audit.append(
+                        db, self.settings.audit_key, "gate.refused",
+                        detail=f"{reason} device={device_id}" if device_id else reason).id
+                    self._remember((reason, ip, fingerprint), reference)
             db.commit()
-        return reason, device_id
+        return reason, device_id, name, reference
 
-    def _should_log(self, key) -> bool:
-        """Once a minute per source and reason, so a refused machine cannot flood the log."""
-        now = clock.now()
+    def _last_logged(self, key) -> int | None:
+        """The event for this source and reason in the past minute, so that a
+        refused machine cannot flood the log."""
         with self._lock:
             last = self._logged.get(key)
-            if last and now - last < timedelta(minutes=1):
-                return False
+        return last[1] if last and clock.now() - last[0] < timedelta(minutes=1) else None
+
+    def _remember(self, key, event_id: int) -> None:
+        with self._lock:
             if len(self._logged) > 1000:
                 self._logged.clear()
-            self._logged[key] = now
-        return True
+            self._logged[key] = (clock.now(), event_id)

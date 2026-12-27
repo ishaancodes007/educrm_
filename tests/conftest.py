@@ -55,7 +55,7 @@ def seeded_file(tmp_path_factory):
     path = tmp_path_factory.mktemp("seed") / "seeded.db"
     seed.seed(Settings(database_url=f"sqlite:///{path.as_posix()}", encryption_key=ENCRYPTION_KEY,
                        hash_key="test-hash-key", audit_key="test-audit-key",
-                       demo_password=PASSWORD))
+                       demo_password=PASSWORD), talk=False)
     return path
 
 

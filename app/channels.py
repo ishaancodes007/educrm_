@@ -57,7 +57,7 @@ ADAPTERS = {
     "video": Simulated("Video", kind="video", address="phone", needs_text=False),
     # Inbound only. The website shows nothing back, so replies use another channel.
     "webchat": Adapter("Web chat"),
-    "webform": Adapter("Web enquiry", kind="enquiry"),
+    "webform": Adapter("Web form", kind="enquiry"),
     "walkin": Adapter("Walk-in", kind="visit"),
 }
 WEB = ("webchat", "webform")  # anyone can type any number there
@@ -73,10 +73,6 @@ TEMPLATES = {
 
 
 # ---- reading ----
-
-def ist(moment: datetime) -> str:
-    return (moment + timedelta(hours=5, minutes=30)).strftime("%d %b %Y, %H:%M IST")
-
 
 def timeline(db: Session, lead: Lead) -> list[Interaction]:
     return db.scalars(select(Interaction).where(Interaction.lead_id == lead.id)
@@ -100,17 +96,30 @@ def whatsapp_window_ends(db: Session, lead: Lead) -> datetime | None:
 
 # ---- outbound ----
 
+def why_not(db: Session, lead: Lead, adapter: Adapter, address: str) -> Refused | None:
+    """The rule that blocks this channel now, if any."""
+    if opt_out_of(db, lead.id):
+        return Refused("opted_out", "This student has opted out. No channel may be used until "
+                                    "the student writes START.")
+    if workflow.held_for_guardian(db, lead.id):
+        return Refused("guardian_consent", "This student is under 18. Record a guardian's "
+                                           "consent before making contact.")
+    if not address:
+        what = "a phone number" if adapter.address == "phone" else "an email address"
+        return Refused("no_address", f"This student has not given {what}.")
+    return None
+
+
 def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
          channel: str, text: str = "", template: str = "") -> Interaction:
     """Contact a lead. The caller has checked that the user may, and commits."""
     adapter = ADAPTERS.get(channel)
     if adapter is None or adapter.address is None:
         raise Refused("not_outbound", "You cannot send on that channel.")
-    if opt_out_of(db, lead.id):
-        raise Refused("opted_out", "This student has opted out. No channel may be used.")
-    if workflow.held_for_guardian(db, lead.id):
-        raise Refused("guardian_consent", "This student is under 18. Record a guardian's "
-                                          "consent before making contact.")
+    address = protector.decrypt(lead.phone_enc if adapter.address == "phone" else lead.email_enc)
+    blocked = why_not(db, lead, adapter, address)
+    if blocked:
+        raise blocked
 
     kind = adapter.kind
     if template:
@@ -126,10 +135,6 @@ def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
             raise Refused("outside_24h", "The student has not written on WhatsApp in the last "
                                          "24 hours. Send a template instead.")
 
-    encrypted = lead.phone_enc if adapter.address == "phone" else lead.email_enc
-    address = protector.decrypt(encrypted)
-    if not address:
-        raise Refused("no_address", f"This student has not given a {adapter.address}.")
     status = adapter.deliver(address, body)
     item = _add(db, lead.id, channel, "out", kind, body, status, adapter.simulated, user.id)
     audit.append(db, settings.audit_key, "channel.sent", actor_id=user.id, lead_id=lead.id,

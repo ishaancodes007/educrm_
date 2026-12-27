@@ -1,0 +1,37 @@
+<section class="composer" id="composer" aria-label="Contact {{ s.first | scrub }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% set best = draft[0] or s.best %}
+  {% set tabs = [("whatsapp", "WhatsApp"), ("call", "Call"), ("sms", "SMS"), ("email", "Email"), ("video", "Video"), ("walkin", "Visit")] %}
+  {% for key, label in tabs %}<input class="hidden" type="radio" name="tab" id="tab-{{ key }}"{% if key == best and not oob %} checked{% endif %} hx-preserve>{% endfor %}
+  <div class="tabs">
+    {% for key, label in tabs %}<label for="tab-{{ key }}"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ key }}"/></svg>{{ label }}</label>{% endfor %}
+  </div>
+  {% for key, verb in [("whatsapp", "Send on WhatsApp"), ("sms", "Send SMS"), ("email", "Send email")] %}
+  <div class="pane {{ key }}">
+    {% if s.blocked[key] %}<p class="red">{{ s.blocked[key] }}</p>
+    {% elif key == "whatsapp" and not s.window %}
+    <form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="whatsapp">
+      <label>Template <select name="template">{% for id, text in templates.items() %}<option value="{{ id }}">{{ text }}</option>{% endfor %}</select></label>
+      <div class="line"><button class="main">Send template</button><span class="muted">WhatsApp allows only templates here: no message from {{ s.first | scrub }} in the past 24 hours.</span></div>
+    </form>
+    {% else %}
+    <form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="{{ key }}">
+      <textarea name="text" id="draft-{{ key }}" aria-label="{{ verb }}" rows="2" maxlength="2000" required placeholder="Write to {{ s.first | scrub }}" hx-preserve>{% if draft[0] == key %}{{ draft[1] }}{% endif %}</textarea>
+      <div class="line"><button class="main">{{ verb }}</button><span class="{{ 'amber' if key == 'whatsapp' and s.closing else 'muted' }}">{% if key == "whatsapp" %}Free-text replies close {{ s.window | when }}.{% else %}Phone numbers and emails are removed before it goes.{% endif %}</span></div>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% for key, verb, text in [("call", "Call", "The number is dialled by the server and never shown."), ("video", "Start video with", "The student gets the link by phone.")] %}
+  <div class="pane {{ key }}">
+    {% if s.blocked[key] %}<p class="red">{{ s.blocked[key] }}</p>
+    {% else %}<form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="{{ key }}">
+      <div class="line"><button class="main">{{ verb }} {{ s.first | scrub }}</button><span class="muted">{{ text }}</span></div></form>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="pane walkin">
+    <form method="post" action="/leads/{{ s.id }}/visit">
+      <textarea name="text" id="draft-walkin" aria-label="What happened on the visit" rows="2" maxlength="2000" required placeholder="What was discussed at the office" hx-preserve></textarea>
+      <div class="line"><button class="main">Save visit</button></div>
+    </form>
+  </div>
+</section>

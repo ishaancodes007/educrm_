@@ -18,15 +18,15 @@ def normalize_email(email: str) -> str:
 def mask_phone(phone: str) -> str:
     digits = re.sub(r"\D", "", phone)
     if len(digits) < 6:
-        return "******"
-    return "*" * 8 + digits[-2:]
+        return "••••••"
+    return "•" * 8 + digits[-2:]
 
 
 def mask_email(email: str) -> str:
     local, at, domain = email.partition("@")
     if not local or not at:
-        return "***"
-    return f"{local[0]}***@{domain}"
+        return "•••"
+    return f"{local[0]}•••@{domain}"
 
 
 class Protector:

@@ -26,26 +26,30 @@ def add(app: FastAPI, crm) -> None:
                        detail=f"{what} {refused.code}")
             return crm.lead_page(request, user, db, lead, 409, refused.text)
         db.commit()
-        return RedirectResponse(back or f"/leads/{lead.id}", status_code=303)
+        return RedirectResponse(back or f"/leads/{lead.id}?done={what}", status_code=303)
+
+    def chosen_date(text):
+        try:
+            return date.fromisoformat(text) if text else None
+        except ValueError:
+            raise workflow.Refused("bad_date", "That is not a date.")
 
     @app.post("/leads/{lead_id}/outcome")
     def outcome(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
-                outcome: str = Form(max_length=20),
+                outcome: str = Form(max_length=20), note: str = Form("", max_length=2000),
+                stage: str = Form("", max_length=20), next_on: str = Form("", max_length=10),
                 user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
         return act(request, lead_id, user, db, "outcome",
-                   lambda lead: workflow.call_outcome(db, settings, user, lead, outcome))
+                   lambda lead: workflow.call_outcome(db, settings, user, lead, outcome,
+                                                      note, stage, chosen_date(next_on)))
 
     @app.post("/leads/{lead_id}/stage")
     def stage(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
               stage: str = Form(max_length=20), next_on: str = Form("", max_length=10),
               user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
-        def work(lead):
-            try:
-                chosen = date.fromisoformat(next_on) if next_on else None
-            except ValueError:
-                raise workflow.Refused("bad_date", "That is not a date.")
-            workflow.set_stage(db, settings, user, lead, stage, chosen)
-        return act(request, lead_id, user, db, "stage", work)
+        return act(request, lead_id, user, db, "stage",
+                   lambda lead: workflow.set_stage(db, settings, user, lead, stage,
+                                                   chosen_date(next_on)))
 
     @app.post("/leads/{lead_id}/age")
     def age(request: Request, lead_id: int = Path(ge=1, le=MAX_ID), age: int = Form(ge=0, le=999),

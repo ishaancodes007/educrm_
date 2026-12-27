@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Security</h1><p{% if not ok %} class="red"{% endif %}>Audit log: {{ chain }} <a href="/audit">Read it</a></p></div></div>
+  <section>
+    <h2>Latest refused attempts</h2>
+    <div class="rows">
+      {% for row in denied %}
+      <div class="row late"><span class="margin">{{ row.when }}</span><span class="body"><strong>{{ row.what }}</strong>{% if row.why %}. {{ row.why }}{% endif %}<br><span class="muted">{{ row.who }}{% if row.lead %}, student {{ row.lead }}{% endif %}. Reference {{ row.id }}</span></span></div>
+      {% else %}<div class="row"><span class="margin"></span><p class="body">Nothing has been refused. Blocked computers, failed sign-ins and limits appear here.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section>
+    <h2>Office computers</h2>
+    <p class="muted">Only these can open EduCRM. To add or restore one, use the server: <code>python -m app.devices restore ID</code></p>
+    <table>
+      <thead><tr><th class="n">ID</th><th>Computer</th><th>Registered to</th><th>Certificate</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for d in devices %}
+        <tr><td class="n">{{ d.id }}</td><td>{{ d.name }}{% if d.id == current %}, this computer{% endif %}</td><td>{{ d.owner.full_name }}</td><td><code>{{ d.fingerprint[:16] }}</code></td>
+          <td{% if d.status == "revoked" %} class="red"{% endif %}>{{ d.status | capitalize }}</td>
+          <td>{% if d.status == "active" %}<button class="danger" popovertarget="revoke-{{ d.id }}">Revoke {{ d.name }}</button>
+            <div popover id="revoke-{{ d.id }}" role="dialog" aria-label="Revoke {{ d.name }}">
+              <h2>Revoke {{ d.name }}?</h2>
+              <p>{% if d.id == current %}This is the computer you are using. You will be locked out now, and only the server can restore it.{% else %}It is blocked at its next click. Only the server can restore it.{% endif %}</p>
+              <form method="post" action="/devices/{{ d.id }}/revoke" class="line"><button class="danger">Revoke {{ d.name }}</button><button type="button" popovertarget="revoke-{{ d.id }}" popovertargetaction="hide">Keep it</button></form>
+            </div>{% endif %}</td></tr>
+        {% else %}<tr><td></td><td colspan="5">No computers registered.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

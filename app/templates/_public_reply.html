@@ -1,1 +1,1 @@
-<p class="{{ "ok" if ok else "error" }}">{{ text }}</p>
+<p class="bar{% if not ok %} stop{% endif %}"><span{% if not ok %} class="red"{% endif %}>{{ text }}</span></p>

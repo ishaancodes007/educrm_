@@ -1,27 +1,30 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ user.team.name }}</h1>
-<p><a href="/review">Review queue: {{ reviews }} open</a></p>
-<h2>Pipeline</h2>
-{% set heading = "Counsellor" %}{% include "_pipeline.html" %}
-<h2>Overdue</h2>
-{% if rows is none %}
-<p class="error">{{ total }} overdue. You have reached this hour's list limit, so the names are hidden for now.</p>
-{% else %}
-<p>{{ total }} overdue{% if total > rows | length %}, the {{ rows | length }} oldest are shown{% endif %}.</p>
-<table>
-  <thead><tr><th>Name</th><th>Stage</th><th>Due</th><th>Counsellor</th></tr></thead>
-  <tbody>
-    {% for lead in rows %}
-    <tr><td><a href="/leads/{{ lead.id }}">{{ lead.full_name }}</a></td><td>{{ lead.stage }}</td>
-      <td>{{ lead.next_on.strftime("%d %b") }} <span class="tag late">overdue</span></td>
-      <td><form method="post" action="/leads/{{ lead.id }}/reassign" class="actions row">
-        <input type="hidden" name="from_home" value="true">
-        <select name="owner_id" aria-label="Counsellor">{% for id, name in counsellors %}<option value="{{ id }}" {% if id == lead.owner_id %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-        <button>Reassign</button></form></td></tr>
-    {% else %}<tr><td colspan="4">Nothing overdue.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
+<div class="sheet">
+  <div class="head"><div><h1>{{ user.team.name }}: {{ queue.total }} late</h1><p class="muted">Counsellors with the most late students come first.</p></div><p><a href="/review">Review queue: {{ reviews }} open</a></p></div>
+  <section>
+    <table>
+      <thead><tr><th>Counsellor</th><th class="n" aria-sort="descending">Late, most first</th><th class="n">Open</th><th class="n">First response</th>{% for stage in stages %}<th class="n">{{ stage }}</th>{% endfor %}<th class="n">All</th></tr></thead>
+      <tbody>{% for row in table %}<tr><td>{{ row.name }}</td><td class="n{% if row.late %} red{% endif %}">{{ row.late }}</td><td class="n">{{ row.open }}</td><td class="n">{{ row.response }}</td>{% for stage in stages %}<td class="n">{{ row.stages[stage] }}</td>{% endfor %}<td class="n">{{ row.total }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="muted">First response is the middle value: half of new students waited less than this for our first answer.</p>
+  </section>
+  <section>
+    <h2>Late students</h2>
+    {% if queue.rows is none %}<p class="red">You have opened this hour's limit of student lists, so the names are hidden for now.</p>
+    {% else %}
+    {% if queue.total > queue.rows | length %}<p class="muted">The {{ queue.rows | length }} oldest of {{ queue.total }}.</p>{% endif %}
+    <table class="register">
+      <thead><tr><th>Late by</th><th>Student</th><th>Why</th><th>Stage</th><th>Counsellor</th></tr></thead>
+      <tbody>
+        {% for lead in queue.rows %}
+        <tr class="late"><td>{{ lead.margin }}</td><td><a href="/leads/{{ lead.id }}">{{ lead.name | scrub }}</a></td><td>{{ lead.reason }}</td><td>{{ lead.stage }}</td>
+          <td><form method="post" action="/leads/{{ lead.id }}/reassign" class="line"><input type="hidden" name="from_home" value="true"><select name="owner_id" aria-label="Counsellor for {{ lead.name | scrub }}">{% for id, name in counsellors %}<option value="{{ id }}"{% if id == lead.owner_id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><button>Reassign</button></form></td></tr>
+        {% else %}<tr><td></td><td colspan="4">Nobody is late. Students appear here the day after a missed next action.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

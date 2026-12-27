@@ -1,26 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Audit log</h1>
-<p class="{{ 'ok' if ok else 'error' }}">{{ chain }}</p>
-<table>
-  <thead><tr><th>#</th><th>Time (UTC)</th><th>User</th><th>Action</th><th>Lead</th><th>Detail</th><th>Hash</th></tr></thead>
-  <tbody>
-    {% for event, username in rows %}
-    <tr>
-      <td>{{ event.id }}</td>
-      <td>{{ event.ts[:19].replace("T", " ") }}</td>
-      <td>{% if event.actor_id %}{{ event.actor_id }} ({{ username }}){% else %}unknown{% endif %}</td>
-      <td>{{ event.action }}</td>
-      <td>{{ event.lead_id or "" }}</td>
-      <td class="detail">{{ event.detail }}</td>
-      <td><code>{{ event.hash[:10] }}</code></td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-<p class="pager">
-  {% if number > 1 %}<a href="/audit?page={{ number - 1 }}">Newer</a>{% endif %}
-  <span>Page {{ number }} of {{ pages }}</span>
-  {% if number < pages %}<a href="/audit?page={{ number + 1 }}">Older</a>{% endif %}
-</p>
+<div class="sheet">
+  <div class="head"><div><h1>Audit log</h1><p{% if not ok %} class="red"{% endif %}>{{ chain }}</p></div><p class="muted">Record IDs only, no names, numbers or messages of students.</p></div>
+  <section>
+    <table class="register">
+      <thead><tr><th>Time</th><th>Action</th><th>User</th><th class="n">Student</th><th>Detail</th><th>Hash</th><th class="n">Reference</th></tr></thead>
+      <tbody>
+        {% for event, username, when in rows %}
+        <tr{% if event.action.endswith((".refused", ".failed")) %} class="late"{% endif %}><td>{{ when }}</td><td>{{ event.action }}</td><td>{{ username or "nobody signed in" }}</td><td class="n">{{ event.lead_id or "" }}</td><td class="detail">{{ event.detail }}</td><td><code>{{ event.hash[:10] }}</code></td><td class="n">{{ event.id }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="pager">{% if number > 1 %}<a href="/audit?page={{ number - 1 }}">Newer</a>{% endif %}<span>Page {{ number }} of {{ pages }}</span>{% if number < pages %}<a href="/audit?page={{ number + 1 }}">Older</a>{% endif %}</p>
+  </section>
+</div>
 {% endblock %}

@@ -27,6 +27,7 @@ class Settings:
     public_posts_per_hour: int = 10  # per client address
     public_posts_per_hour_total: int = 300
     simulator: bool = True
+    office_name: str = "Admissions office"
 
 
 def load_settings() -> Settings:
@@ -51,4 +52,5 @@ def load_settings() -> Settings:
         public_posts_per_hour=int(os.getenv("PUBLIC_POSTS_PER_HOUR", "10")),
         public_posts_per_hour_total=int(os.getenv("PUBLIC_POSTS_PER_HOUR_TOTAL", "300")),
         simulator=os.getenv("SIMULATOR", "true").lower() == "true",
+        office_name=os.getenv("OFFICE_NAME", "Admissions office"),
     )

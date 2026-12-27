@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><h1>Students with that name</h1>{% include "_find.html" %}</div>
+  <section>{% include "_lead_table.html" %}{% if total > leads | length %}<p class="muted">The first {{ leads | length }} are shown. Type more of the name.</p>{% endif %}
+    <p class="pager"><a href="/leads">All students</a></p></section>
+</div>
+{% endblock %}
