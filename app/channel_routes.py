@@ -62,6 +62,18 @@ def add(app: FastAPI, crm) -> None:
         db.commit()
         return RedirectResponse(f"/leads/{lead.id}", status_code=303)
 
+    @app.post("/leads/{lead_id}/keep-contact")
+    def keep_contact(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
+                     user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
+        """The counsellor read the flagged message: it was not a request to stop."""
+        lead, refusal = crm.open_lead(request, lead_id, user, db)
+        if refusal:
+            return refusal
+        if channels.clear_flag(db, lead.id):
+            crm.record(db, "optout.unflagged", actor_id=user.id, lead_id=lead.id)
+        db.commit()
+        return RedirectResponse(f"/leads/{lead.id}", status_code=303)
+
     # ---- review queue: team leads and the manager ----
 
     def not_reviewer(request, db, user):

@@ -3,6 +3,11 @@
 <p><a href="/leads">Back to leads</a></p>
 <h1>{{ lead.name | scrub }}</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if flag %}
+<div class="actions"><p class="error" role="alert">A message may be asking us to stop contact. Read the timeline and decide.</p>
+  <form method="post" action="/leads/{{ lead.id }}/optout"><button>Stop all contact</button></form>
+  <form method="post" action="/leads/{{ lead.id }}/keep-contact"><button>Keep contact open</button></form></div>
+{% endif %}
 <dl>
   <dt>Lead ID</dt><dd>{{ lead.id }}</dd>
   <dt>Phone</dt><dd>{{ lead.phone }}</dd>

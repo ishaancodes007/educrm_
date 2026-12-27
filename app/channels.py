@@ -13,9 +13,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from . import audit, clock, workflow
+from . import audit, clock, optout, workflow
 from .models import (Interaction, Lead, LeadMerge, OptOut, PublicInbox, ReviewExtra,
-                     ReviewItem, User)
+                     ReviewItem, StopFlag, User)
 from .protect import Protector
 from .scrub import scrub
 from .workflow import Refused
@@ -156,8 +156,6 @@ def _add(db, lead_id, channel, direction, kind, body, status, simulated,
 
 # ---- opt-out ----
 
-STOP = {"stop", "stop all", "unsubscribe", "opt out", "optout", "do not contact me",
-        "do not contact", "dont contact me", "remove me"}
 START = {"start", "opt in", "optin", "resume"}
 
 
@@ -171,6 +169,28 @@ def opt_out(db: Session, settings, lead_id: int, source: str, actor_id=None) -> 
         audit.append(db, settings.audit_key, "optout.added", actor_id=actor_id,
                      lead_id=lead_id, detail=source)
         workflow.record_consent(db, settings, lead_id, "contact", False, source, actor_id)
+    clear_flag(db, lead_id)
+
+
+def flag_of(db: Session, lead_id: int) -> StopFlag | None:
+    return db.get(StopFlag, lead_id)
+
+
+def flag(db: Session, settings, lead_id: int, source: str, actor_id=None) -> None:
+    """The message may ask us to stop. Contact stays open until a person decides."""
+    if flag_of(db, lead_id) is None and opt_out_of(db, lead_id) is None:
+        db.add(StopFlag(lead_id=lead_id, created_at=clock.now()))
+        audit.append(db, settings.audit_key, "optout.flagged", actor_id=actor_id,
+                     lead_id=lead_id, detail=source)
+        db.flush()
+
+
+def clear_flag(db: Session, lead_id: int) -> bool:
+    row = flag_of(db, lead_id)
+    if row:
+        db.delete(row)
+        db.flush()
+    return row is not None
 
 
 def _opt_in(db, settings, lead_id, source, actor_id) -> None:
@@ -243,6 +263,8 @@ def merge(db: Session, settings, protector: Protector, keep: Lead, drop: Lead,
                  detail=f"from={drop.id} {'confirmed' if confirmed_by else 'exact_match'}")
     if opt_out_of(db, drop.id):
         opt_out(db, settings, keep.id, "merge", confirmed_by.id if confirmed_by else None)
+    elif clear_flag(db, drop.id):
+        flag(db, settings, keep.id, "merge", confirmed_by.id if confirmed_by else None)
 
 
 # ---- inbound ----
@@ -257,7 +279,7 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
     email = email.strip() if valid_email(email) else ""
     if not phone and not email:
         raise Refused("no_sender", "Give a valid phone number or email.")
-    body, word = scrub(text), _keyword(text)
+    body, wish = scrub(text), optout.read(text)
     reason, ids = match(db, protector, phone, email)
 
     if len(ids) > 1:  # exact duplicates join up by themselves
@@ -270,17 +292,17 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
             except Refused:
                 pass  # no email or phone on file: a team lead decides
 
-    if reason == "new_contact" and word not in STOP and (owner := workflow.least_busy(db)):
+    if reason == "new_contact" and wish != "stop" and (owner := workflow.least_busy(db)):
         lead = _new_lead(db, settings, protector, owner, phone, email, name, course, city,
                          actor_id, "allocated")
         reason, ids = "one", [lead.id]
 
-    if word in STOP:  # honoured at once, for everyone it could be
+    if wish == "stop":  # honoured at once, for everyone it could be
         for lead_id in ids:
             opt_out(db, settings, lead_id, channel, actor_id)
     if reason == "one":
         # The website cannot prove who is typing, so it cannot undo an opt-out.
-        if word in START and channel not in WEB:
+        if _keyword(text) in START and channel not in WEB:
             _opt_in(db, settings, ids[0], channel, actor_id)
         item = _add(db, ids[0], channel, "in", adapter.kind, body, "received", simulated,
                     created_at=created_at,
@@ -288,13 +310,15 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
         audit.append(db, settings.audit_key, "channel.received", actor_id=actor_id,
                      lead_id=ids[0], detail=f"{channel} {adapter.kind} interaction={item.id}")
         _said_about_self(db, settings, ids[0], channel, age, consent)
+        if wish == "unsure":
+            flag(db, settings, ids[0], channel, actor_id)
         workflow.student_wrote(db, ids[0])
         return
     row = ReviewItem(
         reason=reason, candidates=",".join(map(str, ids[:40])), channel=channel,
         kind=adapter.kind, body=body, simulated=simulated, name=scrub(name, 100),
         course=scrub(course, 80), city=scrub(city, 50), phone_enc=protector.encrypt(phone),
-        email_enc=protector.encrypt(email), wants_stop=word in STOP, status="open",
+        email_enc=protector.encrypt(email), wants_stop=wish == "stop", status="open",
         created_at=created_at or clock.now())
     db.add(row)
     db.flush()
@@ -352,6 +376,8 @@ def attach(db: Session, settings, protector: Protector, item: ReviewItem, lead: 
                from_hash=protector.phone_hash(phone) if phone else "")
     if item.wants_stop:
         opt_out(db, settings, lead.id, item.channel, user.id)
+    elif optout.read(item.body) == "unsure":
+        flag(db, settings, lead.id, item.channel, user.id)
     extra = db.get(ReviewExtra, item.id)
     if extra:
         _said_about_self(db, settings, lead.id, item.channel, extra.age, extra.consent)

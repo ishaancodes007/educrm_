@@ -245,7 +245,7 @@ def create_app(settings: Settings) -> FastAPI:
             "counsellors": [(c.id, c.full_name) for c in workflow.counsellors(db, user)],
             "owner_id": lead.owner_id,
             "timeline": channels.timeline(db, lead),
-            "opt_out": channels.opt_out_of(db, lead.id),
+            "flag": channels.flag_of(db, lead.id), "opt_out": channels.opt_out_of(db, lead.id),
             "window_ends": channels.whatsapp_window_ends(db, lead),
             "adapters": channels.ADAPTERS, "templates": channels.TEMPLATES,
             "used": len(access.viewed_last_hour(db, user)),

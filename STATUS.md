@@ -218,3 +218,20 @@ As in Stage 3. For demo data, see "Upgrading from an earlier stage" in `README.m
 3. **Allocation:** send an enquiry with phone `00000 99999` on the public site. As
    `manager`, open lead 301: it has a counsellor.
 4. **Reassign:** as `lead1`, reassign an overdue lead on Home.
+
+## Stage 5, part A: done
+
+- **Opt-out** (`app/optout.py`): clear requests in ordinary English, Hinglish and
+  basic Hindi stop all contact at once. Unclear ones ("not interested", "don't
+  call me after 5 pm") put a notice on the student's page: the counsellor reads
+  the message and chooses. Contact stays open until then.
+- "Don't call me", with nothing else said, stops every channel, not only calls.
+- **Scrubber:** keeps valid dates, amounts with thousands commas, and separated
+  digits totalling fewer than 10. Still removed: unbroken runs of 8 or more, and
+  10 or more digits that are not dates or amounts.
+- Five or more two-digit marks look like a mobile number, so they are still removed.
+- `98,765 43,210` could be two amounts or a phone number. Within a group of 10 or
+  more digits, only amounts ending in 00 or 50 are kept.
+- A separated 8 or 9 digit number, such as a landline without its area code, is
+  now kept, as the plan asks.
+- No existing masking test was changed. Every example in the plan is a test.

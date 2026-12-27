@@ -41,6 +41,26 @@ def test_ordinary_text_is_kept(text):
     assert scrub(text) == text
 
 
+@pytest.mark.parametrize("text", [
+    "My marks are 92, 88, 95, 90", "Fees 45,000 / 52,000", "26/12/2026",  # the review's examples
+    "Between 01/12/2026 - 05/12/2026", "On 26-12-2026, 10:30", "2026-12-26 / 2026-12-31",
+    "Rs 1,25,750 / 85,250", "1,50,000 + 12,500.00", "Rank 12 34 567 89",
+])
+def test_dates_amounts_and_short_numbers_are_kept(text):
+    assert scrub(text) == text
+
+
+@pytest.mark.parametrize("text", [
+    "98,765 43,210", "98,76,543 210", "9,876,543,210", "9,87,65,43,210", "987,654,3210",  # not amounts
+    "98/76/543210", "99/99/2026 12", "26122026", "98765 26/12/2026 43210",  # not only dates
+    "45,000 / 98765 43210", "98.76.54.32.10",
+    "92, 88, 95, 90, 85",  # five two-digit marks look like a mobile number
+    "triple nine eight seven six five four three two",
+])
+def test_disguised_numbers_go(text):
+    assert scrub(f"see {text} ok") == "see [phone removed] ok"
+
+
 def test_hostile_text_is_handled_quickly():
     start = time.monotonic()
     for text in ("a" * 4000, "1 " * 2000, "a.at " * 800, "one" * 1300, "(" * 4000, "a @ " * 1000):

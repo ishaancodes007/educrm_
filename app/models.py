@@ -104,6 +104,13 @@ class OptOut(Base):
     created_at: Mapped[datetime]
 
 
+class StopFlag(Base):
+    """A message that may be a request to stop. A person decides."""
+    __tablename__ = "stop_flags"
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), primary_key=True)
+    created_at: Mapped[datetime]
+
+
 class LeadMerge(Base):
     """lead_id was merged into into_id. The old row stays, so its number still matches."""
     __tablename__ = "lead_merges"
