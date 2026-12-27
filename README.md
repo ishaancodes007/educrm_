@@ -7,6 +7,10 @@ A CRM is the shared record of every student who has enquired: who they are, what
 said, who looks after them and what happens next. EduCRM keeps that record inside the
 office, and puts every conversation with a student on one page.
 
+**Live demo:** https://educrm-zty2.onrender.com. It refuses you first, because your browser is
+unregistered. Enter the evaluation code from the submission form to get in. The students' website is at
+[/ask](https://educrm-zty2.onrender.com/ask/). After a quiet spell the first page takes a minute or two.
+
 Built for the TAWG Creatology problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
 
 ![A student's page: every channel on one timeline, contact details hidden, next action on the right](docs/images/student.png)
