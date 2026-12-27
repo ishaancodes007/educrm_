@@ -11,6 +11,21 @@ phone number or email. **Watch me try to take a student's number out of this off
 - **Next student first:** the most urgent student is already open. C calls, 1 to 5
   save the outcome, Enter opens the next one.
 
+- **Leaks lead back to someone:** every student page and list carries a code. Type it in
+  from a photo to see who had that screen open, where and when.
+- **It notices promises:** a student writes "call me on Saturday", and one click plans it.
+
+## Try to break in
+
+```powershell
+.venv\Scripts\python -m app.break_in
+```
+
+This plays a dishonest insider: eleven thefts, run against the real application code on a
+temporary copy with 300 synthetic students. It then searches everything the application
+sent for a full number or email. It needs only the `pip install` step below: no
+certificate, no Caddy, no setup.
+
 All people, numbers, fees and conversations in it are **synthetic**. Phones start with
 00000, which no Indian number does, and emails end in the reserved `.example`.
 
@@ -165,3 +180,4 @@ system's or browser's certificate manager.
 
 - Tests: `python -m pytest` (the end-to-end ones are skipped without Caddy)
 - Audit chain: `python -m app.verify_audit`
+- Break-in test: `python -m app.break_in`

@@ -32,7 +32,7 @@ def test_logins_views_and_refusals_are_recorded_by_id(app, login, db):
     assert got == [
         ("login.failed", manager, None, ""),
         ("login.success", me, None, ""),
-        ("lead.view", me, 1, ""),
+        ("lead.view", me, 1, "device=1"),
         ("list.view", me, None, "page=home"),  # the queue beside the student
         ("lead.refused", me, 2, "not_permitted"),
         ("lead.refused", me, None, "not_found"),  # typed number is not stored

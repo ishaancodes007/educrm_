@@ -3,7 +3,8 @@
 {% block content %}
 <div class="workspace{% if queue %} queued{% endif %}">
   {% if queue %}{% include "_queue.html" %}{% endif %}
-  <article class="record">
+  <article class="record marked">
+    {% include "_mark.html" %}
     <div class="name">
       <div class="who">
         <div><h1>{{ s.name | scrub }}</h1><p class="muted">{{ s.course }}, {{ s.city }}{% if s.age is not none %}. Age {{ s.age }}{% if s.minor %}, <span class="red">under 18</span>{% endif %}{% endif %}</p></div>
@@ -69,7 +70,7 @@
     </section>
     <section>
       <h2>Record</h2>
-      <dl class="facts"><dt>Student ID</dt><dd>{{ s.id }}</dd><dt>Counsellor</dt><dd>{{ s.owner }}</dd><dt>Joined</dt><dd>{{ s.created }}</dd></dl>
+      <dl class="facts"><dt>Student ID</dt><dd>{{ s.id }}</dd><dt>Counsellor</dt><dd>{{ s.owner }}</dd><dt>Joined</dt><dd>{{ s.created }}</dd>{% if mark %}<dt>Page code</dt><dd>{{ mark.code }}</dd>{% endif %}</dl>
       {% if counsellors %}
       <form method="post" action="/leads/{{ s.id }}/reassign" class="line"><select name="owner_id" aria-label="Counsellor">{% for id, name in counsellors %}<option value="{{ id }}"{% if id == s.owner_id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><button>Reassign {{ s.first | scrub }}</button></form>
       {% endif %}

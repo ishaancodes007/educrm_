@@ -18,14 +18,18 @@
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Window C: open https://localhost:8443, press **Cancel** on the certificate. | "I am at home. No office computer, no student records. It gives a reference number, and the manager will see this attempt." |
-| 0:20 | Window A: point at Rohit's phone and email. Right-click, **View page source**, search for `00000`. | "In the office I see two digits. The full number is not in the page either. It never left the server." |
-| 0:45 | Point down the timeline: web form, call, WhatsApp. Window D, chat: phone `00000 00001`, message `Is there a scholarship? Call me on 98765 43210`, tick, **Send message**. Back to A. | "Three channels, one timeline. Now he writes from the website, and it arrives while I watch. The number he typed is gone." |
-| 1:15 | Window A: press **C**, then **3**, then **Enter**. | "Call, outcome, next student. Three keys, and the stage and the next date are set." |
-| 1:35 | Window A: **Demo tool: simulator**, student ID `7`, message `please don't contact me again`, send. Open student 7. | "She asks us to stop in ordinary words. Every channel closes, for everyone." |
-| 1:55 | Window B: **Students**, then **Next** until it refuses, on page 9. | "Now I am the manager, copying the list. After eight pages it refuses, and records it." |
-| 2:20 | Window B: **Security**. Show the refused list and the blocked computer. | "Here is that refusal, and my attempt from home, with the same reference number." |
-| 2:35 | PowerShell: `.venv\Scripts\python -m app.verify_audit` | "Every entry is chained to the one before. Change one and this fails." |
-| 2:50 | Window A: the student page. | "Calls and messages are simulated here, and labelled. I can still photograph this screen, so my name and the time are on it." |
+| 0:15 | Window A: point at Rohit's phone and email. Right-click, **View page source**, search for `00000`. | "In the office I see two digits. The full number is not in the page either. It never left the server." |
+| 0:35 | Point down the timeline: web form, call, WhatsApp. Window D, chat: phone `00000 00001`, message `Can you call me on Saturday? My number is 98765 43210`, tick, **Send message**. Back to A. | "Three channels, one timeline. Now he writes from the website, and it arrives while I watch. The number he typed is gone, and it offers to plan the day he asked for." |
+| 1:05 | Window A: **Plan for Saturday**. Then press **C**, **3**, **Enter**. | "One click plans it. For a call: three keys save the outcome and open the next student." |
+| 1:25 | Window B: **Students**, then **Next** until it refuses, on page 9. | "Now I am a dishonest manager, copying the list. After eight pages it refuses." |
+| 1:45 | Window A: point at the faint text, then at **Page code** on the right. | "So I photograph the screen instead. Nobody can stop that. But every page carries a code." |
+| 1:55 | Window B: **Security**. Type that page code, **Trace photo**. | "The manager types it in: this person, this computer, this minute." |
+| 2:15 | Same page: point at **Unusual viewing** and the refused attempts. | "It also points out who opens a lot and works on little, and here is my attempt from home." |
+| 2:30 | PowerShell: `.venv\Scripts\python -m app.break_in` | "Do not take my word for it. This runs eleven thefts against a copy of the real system. Numbers taken: none of 300. It is in the repo, so run it yourself." |
+| 2:50 | Window A: the student page. | "Calls and messages are simulated here, and labelled. Masking, limits, tracing and the log are real." |
+
+Another one to show if there is time: in **Demo tool: simulator**, send
+`please don't contact me again` from student ID `7`, then open student 7. Every channel is closed.
 
 Use your own voice and practise once with a timer. The limits reset after an hour, or
 with fresh data.

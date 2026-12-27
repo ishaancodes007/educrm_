@@ -1,5 +1,5 @@
 """Everything the student page shows, already masked and in plain words."""
-from . import channels, clock, optout, words, workflow
+from . import channels, clock, optout, promise, words, workflow
 from .protect import mask_email, mask_phone
 
 SENDABLE = ("whatsapp", "call", "sms", "email", "video")
@@ -69,6 +69,10 @@ def build(db, protector, lead):
     window = channels.whatsapp_window_ends(db, lead)
     items = channels.timeline(db, lead)
     flagged = channels.flag_of(db, lead.id)
+    asked = next((i for i in items if i.direction == "in"), None)  # their latest message
+    day = promise.read(asked.body, words.to_ist(asked.created_at).date()) if asked else None
+    if day and (day < today or day == row.next_on or row.next_on is None):
+        day = None
     return {
         "id": lead.id, "name": lead.full_name, "first": first, "course": lead.course,
         "city": lead.city, "stage": lead.stage, "owner": lead.owner.full_name,
@@ -83,6 +87,8 @@ def build(db, protector, lead):
         "opt_out": channels.opt_out_of(db, lead.id), "flag": flagged,
         "flagged_text": next((i.body for i in items if i.direction == "in"
                               and optout.read(i.body) == "unsure"), "") if flagged else "",
+        "asked_day": day, "asked_label": f"{day:%A}, {words.day(day)}" if day else "",
+        "asked_text": asked.body[:120] if day else "",
         "plan": plan, "late": late, "blocked": blocked, "outcomes": outcomes,
         "call_time": words.at(call.created_at) if call else "",
         "call_label": "Call" if not call or call.direction == "out" else "Incoming call",

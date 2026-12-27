@@ -5,6 +5,9 @@
     {% if s.blocked.call %}<p class="muted">{% if s.held or s.opt_out %}Contact is blocked for now.{% else %}{{ s.blocked.call }}{% endif %}</p>
     {% else %}<form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="call"><button class="main" data-key="c">Call {{ s.first | scrub }}</button></form><span class="muted">or press C</span>{% endif %}
   </div>
+  {% if s.asked_day %}
+  <form method="post" action="/leads/{{ s.id }}/stage" class="asked"><p>{{ s.first | scrub }} wrote “{{ s.asked_text | scrub }}”</p><input type="hidden" name="stage" value="{{ s.stage }}"><input type="hidden" name="next_on" value="{{ s.asked_day }}"><button>Plan for {{ s.asked_label }}</button></form>
+  {% endif %}
   <details>
     <summary>Change stage or date</summary>
     <form method="post" action="/leads/{{ s.id }}/stage" class="fields">

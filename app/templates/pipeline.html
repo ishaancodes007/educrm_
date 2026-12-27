@@ -2,7 +2,8 @@
 {% block content %}
 <div class="sheet">
   <div class="head"><div><h1>Pipeline</h1><p class="muted">The five students longest in each stage. {{ enrolled }} have enrolled and {{ dropped }} have dropped out.</p></div></div>
-  <div class="columns">
+  <div class="columns marked">
+    {% include "_mark.html" %}
     {% for stage, count, rows in columns %}
     <section>
       <h2><span>{{ stage }}</span><span>{{ count }}</span></h2>

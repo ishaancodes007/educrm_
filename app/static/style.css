@@ -117,7 +117,7 @@ td form { margin: 0; }
 .queue .row .cut { display: block; font-size: 14px; line-height: 18px; font-stretch: 84%; color: var(--muted); }
 .queue .row form { align-self: center; padding-right: 12px; }
 .queue .row[aria-current] { background: var(--sheet); box-shadow: inset 4px 0 var(--green); }
-.record { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet) url(/watermark.svg); }
+.record { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet); }
 .record > .name { padding: 12px 16px 8px; border-bottom: 1px solid var(--rule); }
 .name .who { display: flex; justify-content: space-between; gap: 16px; }
 .name .contact { text-align: right; white-space: nowrap; }
@@ -161,6 +161,8 @@ td form { margin: 0; }
 .side section { padding: 12px 16px 16px; border-bottom: 1px solid var(--rule); }
 .side form { margin: 0; }
 .side .line { margin-top: 8px; }
+.side .asked { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.side .asked button { margin-top: 8px; }
 .facts { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 8px; margin-top: 4px; }
 .facts dt { color: var(--muted); }
 .facts dd { overflow-wrap: anywhere; }
@@ -200,3 +202,26 @@ details .fields { margin-top: 12px; gap: 12px; }
   .tabs { flex-wrap: wrap; gap: 4px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .fresh { animation: none; background-color: var(--green-tint); } }
+
+/* ---- page code: faint, behind everything on a student record or list ---- */
+.marked { position: relative; isolation: isolate; }
+.mark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+/* ---- sign in ---- */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: calc(100vh - 48px); }
+.promise { padding: 48px 64px; background: var(--sheet); border-right: 2px solid var(--red); align-content: center; }
+.promise .number { font-size: 88px; line-height: 96px; font-weight: 600; font-stretch: 88%; white-space: nowrap; }
+.promise h1 { margin: 12px 0 8px; }
+.promise .rows { margin-top: 24px; max-width: 620px; border-top: 1px solid var(--rule); }
+.promise .row > .margin { padding-left: 0; }
+.signin { padding: 48px 40px; align-content: center; }
+.signin .fields { margin: 20px 0; }
+.signin .bar { margin-top: 16px; }
+@media (max-width: 1100px) {
+  .entry { grid-template-columns: 1fr; min-height: 0; }
+  .promise { order: 2; padding: 24px; border-right: 0; border-top: 2px solid var(--red); }
+  .promise .number { font-size: 48px; line-height: 56px; }
+  .signin { padding: 24px; }
+}
+
+form.line[action='/devices/trace'] { margin: 12px 0; }

@@ -3,6 +3,23 @@
 <div class="sheet">
   <div class="head"><div><h1>Security</h1><p{% if not ok %} class="red"{% endif %}>Audit log: {{ chain }} <a href="/audit">Read it</a></p></div></div>
   <section>
+    <h2>Trace a photo</h2>
+    <p class="muted">Every student page and list carries a faint code. Type it from the photo or printout.</p>
+    <form method="post" action="/devices/trace" class="line"><input name="code" required maxlength="40" autocomplete="off" aria-label="Page code" placeholder="Page code"><button class="main">Trace photo</button></form>
+    {% if trace_error %}<p class="red" role="alert">{{ trace_error }}</p>{% endif %}
+    {% if traced %}
+    <div class="rows" role="status"><div class="row late"><span class="margin">{{ traced.when }}</span><span class="body"><strong>{{ traced.who }}</strong> on {{ traced.device }}, looking at {% if traced.lead %}<a href="/leads/{{ traced.lead }}">student {{ traced.lead }}</a>{% else %}a list of {{ traced.listed }} students{% endif %}.<br><span class="muted">Signed in as {{ traced.username }}. Opened {{ traced.nearby }} student{{ "" if traced.nearby == 1 else "s" }} within half an hour of it. Reference {{ traced.reference }}</span></span></div></div>
+    {% endif %}
+  </section>
+  <section>
+    <h2>Unusual viewing in the past day</h2>
+    <p class="muted">People who open many students without working on them, or who hit a limit. It may be innocent, so ask first.</p>
+    <div class="rows">
+      {% for row in unusual %}<div class="row late"><span class="margin">Ask</span><span class="body"><strong>{{ row.who }}</strong><br>{{ row.why }}</span></div>
+      {% else %}<div class="row"><span class="margin"></span><p class="body">Nobody stands out.</p></div>{% endfor %}
+    </div>
+  </section>
+  <section>
     <h2>Latest refused attempts</h2>
     <div class="rows">
       {% for row in denied %}

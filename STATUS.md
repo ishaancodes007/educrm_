@@ -330,3 +330,22 @@ one); there is still no lockout after wrong passwords. Student data is still mea
 synthetic: `SECURITY.md` lists what is missing before real use.
 
 **Not built:** real email and WhatsApp. They need the owner's accounts and keys.
+
+## After Stage 5: what sets it apart
+
+Asked for by the owner. Not in `PLAN.md`.
+
+- **Sign-in page** that shows the idea: the masked number, and the three protections.
+- **Trace a photo** (Security page): each student page and list shows the number of its
+  audit event as a short code with a keyed check. The manager types it in and sees who,
+  which computer, when. Replaces the plain watermark. Traces are logged.
+- **Unusual viewing** (Security page, count on the overview): 12 or more students opened
+  in 24 hours with under a quarter worked on, or an hourly limit reached. Two fixed
+  rules, no learning. It informs the manager and blocks nobody.
+- 430 tests pass on Linux (24 new), and the new `DEMO.md` was run in Chromium with real limits.
+- **Break-in test:** `python -m app.break_in`, eleven thefts on a temporary copy.
+- **Day the student asked for:** read by simple rules from English text only, from their
+  latest message. It suggests; the counsellor decides.
+
+Limits: a code can be cropped out of a photo. Pages opened before this update have no
+code. A day is planned, not a time. **Not tested:** Windows.

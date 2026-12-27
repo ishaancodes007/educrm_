@@ -234,11 +234,11 @@ def test_blocked_page_gives_a_reference_the_manager_can_find(app, login, db):
     assert f"Reference {event.id}" in page and "Device not registered" in page
 
 
-def test_watermark_names_the_person_and_computer(login, app):
-    response = login("counsellor1").get("/watermark.svg")
-    assert response.headers["content-type"].startswith("image/svg+xml")
-    assert "Asha Menon, test-laptop, " in response.text
-    assert office_client(app, follow_redirects=False).get("/watermark.svg").status_code == 303
+def test_watermark_names_the_person_and_computer(login):
+    client = login("counsellor1")
+    for path in ("/leads/1", "/leads", "/pipeline"):
+        page = client.get(path).text
+        assert re.search(r'<text[^>]*>Asha Menon, test-laptop</text>', page), path
 
 
 def test_held_rule_is_the_same_in_the_queue_and_on_the_page(full, later):

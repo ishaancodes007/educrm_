@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, audit, channels, clock, today, words, workflow
+from . import access, audit, channels, clock, today, watch, words, workflow
 from .models import AuditEvent, Device, Interaction, Lead, LeadDetail, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
@@ -113,12 +113,12 @@ def add(app: FastAPI, crm) -> None:
                          .where(Lead.stage.in_(workflow.OPEN), workflow.held_sql())
                          .with_only_columns(func.count()))
         ok, _count, _head, chain = audit.verify(db, settings.audit_key)
-        found = sources(db, user)
+        found, unusual = sources(db, user), watch.unusual(db)
         db.commit()
         return crm.page(
             request, "home_manager.html", user=user, teams=rows, everyone=everyone, funnel=funnel,
             busiest=max(workflow.OPEN, key=lambda s: here[s]), new=new, before=before, held=held,
-            sources=found, reviews=reviews, ok=ok, chain=chain,
+            sources=found, reviews=reviews, unusual=len(unusual), ok=ok, chain=chain,
             devices=dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all()))
 
     @app.get("/queue")
@@ -161,7 +161,8 @@ def add(app: FastAPI, crm) -> None:
                   sorted(columns[stage], key=lambda pair: (-pair[0], pair[1].id))[:COLUMN])
                  for stage in workflow.OPEN]
         ids = [str(row.id) for _stage, _n, rows in shown for _days, row in rows]
-        crm.record(db, "list.view", actor_id=user.id, detail=f"page=pipeline ids={','.join(ids)}")
+        crm.record_view(request, db, "list.view", user,
+                        detail=f"page=pipeline ids={','.join(ids)}")
         db.commit()
         return crm.page(request, "pipeline.html", user=user, columns=shown,
                         enrolled=len(columns["Enrolled"]), dropped=len(columns["Dropped"]))
@@ -184,8 +185,8 @@ def add(app: FastAPI, crm) -> None:
         query = access.visible_leads(user).where(Lead.full_name.icontains(name, autoescape=True))
         total = db.scalar(select(func.count()).select_from(query.subquery()))
         rows = crm.list_rows(db, query.order_by(Lead.full_name, Lead.id).limit(FOUND))
-        crm.record(db, "list.view", actor_id=user.id,
-                   detail=f"page=find-{digest} ids={','.join(str(r.id) for r in rows)}")
+        crm.record_view(request, db, "list.view", user,
+                        detail=f"page=find-{digest} ids={','.join(str(r.id) for r in rows)}")
         db.commit()
         return crm.page(request, "found.html", user=user, leads=rows, total=total,
                         today=clock.today())

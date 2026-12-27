@@ -45,7 +45,7 @@ def test_new_person_must_choose_a_password_first(login, sign_in, db):
     password = one_time(add(login("manager")))
     client, response = sign_in("neha", password)
     assert response.status_code == 303
-    for path in ("/home", "/leads", "/leads/1", "/watermark.svg"):
+    for path in ("/home", "/leads", "/leads/1"):
         assert client.get(path).headers["location"] == "/password"
     assert client.get("/queue", headers={"HX-Request": "true"}).headers["hx-redirect"] == "/password"
     page = client.get("/password").text

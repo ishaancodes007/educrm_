@@ -1,7 +1,6 @@
 """Routes. Every permission check is made here, on the server."""
 import logging
 from datetime import datetime, timedelta
-from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -18,7 +17,7 @@ from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
                security, staff,
-               student_page, today, words, workflow, workflow_routes)
+               student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Interaction, Lead, LeadDetail, User
@@ -93,8 +92,15 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.sessions = sessions
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
+    def login_page(request, status=200, error=None):
+        return page(request, "login.html", status, error=error,
+                    views=settings.view_limit_per_hour, lists=settings.list_pages_per_hour)
+
     def page(request, name, status=200, **context):
+        event = getattr(request.state, "mark", None)
         context |= {"device": getattr(request.state, "device_name", ""),
+                    "mark": event and {"code": trace.code(settings.audit_key, event.id),
+                                       "when": words.when(datetime.fromisoformat(event.ts))},
                     "path": request.url.path, "office": settings.office_name}
         return templates.TemplateResponse(request, name, context, status_code=status)
 
@@ -125,6 +131,13 @@ def create_app(settings: Settings) -> FastAPI:
 
     def record(db, action, **fields):
         audit.append(db, settings.audit_key, action, **fields)
+
+    def record_view(request, db, action, user, lead_id=None, detail=""):
+        """Log what is about to be shown, and mark the page with this event's code."""
+        request.state.mark = audit.append(
+            db, settings.audit_key, action, actor_id=user.id, lead_id=lead_id,
+            detail=f"{detail.partition(' ')[0]} device={request.state.device_id} "
+                   f"{detail.partition(' ')[2]}".strip())
 
     # ---- errors: fixed text only, never echoing what was sent ----
 
@@ -173,7 +186,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/login")
     def login_form(request: Request):
-        return page(request, "login.html", error=None)
+        return login_page(request)
 
     @app.post("/login")
     def login(request: Request, username: str = Form("", max_length=100),
@@ -183,7 +196,7 @@ def create_app(settings: Settings) -> FastAPI:
             # The typed username is not logged: it could be a phone or email.
             record(db, "login.failed", actor_id=user.id if user else None)
             db.commit()
-            return page(request, "login.html", 401, error="Wrong username or password.")
+            return login_page(request, 401, "Wrong username or password.")
         security.end_session(db, request.cookies.get(security.COOKIE))
         token = security.start_session(db, user)
         record(db, "login.success", actor_id=user.id)
@@ -240,8 +253,8 @@ def create_app(settings: Settings) -> FastAPI:
             if partial:
                 return page(request, "_list_limit.html", 429, text=text)
             return message(request, 429, "Hourly limit reached", text, user)
-        record(db, "list.view", actor_id=user.id,
-               detail=f"page={number} ids={','.join(str(row.id) for row in leads)}")
+        record_view(request, db, "list.view", user,
+                    detail=f"page={number} ids={','.join(str(row.id) for row in leads)}")
         db.commit()
         return page(request, "_lead_table.html" if partial else "leads.html",
                     user=user, leads=leads, number=number, pages=pages, total=total,
@@ -275,7 +288,7 @@ def create_app(settings: Settings) -> FastAPI:
                 return None, page(request, "today_empty.html", 429, user=user, queue=queue,
                                   limit_text=text)
             return None, message(request, 429, "Hourly limit reached", text, user)
-        record(db, "lead.view", actor_id=user.id, lead_id=lead.id)
+        record_view(request, db, "lead.view", user, lead.id)
         return lead, None
 
     def queue_of(db, user, seen=None):
@@ -328,16 +341,6 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()
         return page(request, "_updates.html", oob=True, draft=("", ""), **context)
 
-    @app.get("/watermark.svg")
-    def watermark(request: Request, user: User = Depends(current_user)):
-        """Who, where and when, faintly behind every record: a photograph names its source."""
-        text = escape(f"{user.full_name}, {request.state.device_name}, {words.when(clock.now())}")
-        return Response(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="150">'
-            '<text x="10" y="130" transform="rotate(-14 10 130)" font-family="sans-serif" '
-            f'font-size="15" fill="#1B2421" fill-opacity="0.07">{text}</text></svg>',
-            media_type="image/svg+xml")
-
     # ---- audit log (manager only) ----
 
     @app.get("/audit")
@@ -374,6 +377,22 @@ def create_app(settings: Settings) -> FastAPI:
                     db: Session = Depends(get_db)):
         if user.role != "manager":
             return not_manager(request, user, db)
+        return security_page(request, user, db)
+
+    @app.post("/devices/trace")
+    def trace_code(request: Request, code: str = Form("", max_length=40),
+                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+        if user.role != "manager":
+            return not_manager(request, user, db)
+        event = trace.find(db, settings.audit_key, code)
+        if event is None:
+            return security_page(request, user, db, 404, trace_error="That code did not come from "
+                                 "this system. Check it against the photo and try again.")
+        record(db, "leak.traced", actor_id=user.id, lead_id=event.lead_id,
+               detail=f"event={event.id}")
+        return security_page(request, user, db, traced=trace.describe(db, event))
+
+    def security_page(request, user, db, status=200, traced=None, trace_error=None):
         rows = db.scalars(select(Device).order_by(Device.id)).all()
         denied = [{
             "id": event.id, "when": words.when(datetime.fromisoformat(event.ts)),
@@ -383,9 +402,11 @@ def create_app(settings: Settings) -> FastAPI:
                 select(AuditEvent, User.full_name).outerjoin(User, User.id == AuditEvent.actor_id)
                 .where(AuditEvent.action.in_(DENIED)).order_by(AuditEvent.id.desc()).limit(12))]
         ok, _count, _head, chain = audit.verify(db, settings.audit_key)
+        unusual = watch.unusual(db)
         db.commit()
-        return page(request, "security.html", user=user, devices=rows, denied=denied, ok=ok, chain=chain,
-                    current=request.state.device_id)
+        return page(request, "security.html", status, user=user, devices=rows, denied=denied, ok=ok, chain=chain,
+                    current=request.state.device_id, unusual=unusual, traced=traced,
+                    trace_error=trace_error)
 
     @app.post("/devices/{device_id}/revoke")
     def device_revoke(request: Request, device_id: int = PathParam(ge=1, le=MAX_ID),
@@ -403,7 +424,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     crm = SimpleNamespace(
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
-        record=record, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
+        record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
         polling_user=polling_user, queue=queue_of, list_rows=list_rows)
     for routes in (home, channel_routes, workflow_routes, staff):
         routes.add(app, crm)
