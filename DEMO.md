@@ -5,7 +5,7 @@
 ## Before recording
 
 1. Load fresh data, because the hourly limits and the story depend on it. Stop the app
-   (Ctrl+C), then run the two commands under "For the demo" in `README.md`.
+   (Ctrl+C), then run the two commands under "For the demo" in `docs/SETUP.md`.
 2. Real email: the mailbox and Rohit's test address are kept when fresh data is loaded, so
    only send one test message. AI: `python -m app.ai_setup` must say "Saved". Then `python -m app.start`.
 3. Window A, normal: sign in at https://localhost:8443 as `counsellor1`. Press **Sum up**
@@ -28,7 +28,7 @@
 | 1:52 | Window A: point at the faint text and the **Page code**. Window B: **Security**, type the code, **Trace photo**. | "So I photograph the screen. Nobody can stop that. But the code gives this person, this computer, this minute." |
 | 2:15 | PowerShell: `.venv\Scripts\python -m app.break_in` | "Do not take my word for it. Thirteen attacks against a copy of the real system. Numbers taken: none of 300. It is in the repo, so run it yourself." |
 | 2:40 | Window B: **Overview**, **Work out the monthly cost**. | "₹2,574 a seat each month with GST and the AI server, ₹1,804 without. Calls are the largest part." |
-| 2:52 | Window A: the student page. | "Calls, WhatsApp and SMS are simulated here, and labelled. The rest is real." |
+| 2:52 | Window A: the student page. | "Calls, WhatsApp, SMS and video are simulated here, and labelled. The rest is real." |
 
 **If real email is not set up:** at 0:28 open https://localhost:8444 instead. Under
 "Already asked us something?" write from `00000 00001`, and say "he writes from our website".

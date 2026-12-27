@@ -32,7 +32,7 @@ def ready() -> str:
     """The Caddy program, or a clear message about what is missing."""
     caddy = find_caddy()
     if not caddy:
-        raise SystemExit("Caddy not found. Install it (see README) or set CADDY_BIN in .env.")
+        raise SystemExit("Caddy not found. Install it (see docs/SETUP.md) or set CADDY_BIN in .env.")
     if not (CERT_DIR / "server.crt").exists():
         raise SystemExit("No server certificate. Run: python -m app.certs init")
     return caddy

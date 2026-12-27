@@ -1,43 +1,180 @@
 # EduCRM
 
-A CRM for admission counsellors that keeps students' contact details inside the
-office. Counsellors call, message and follow up by student, and never see a full
-phone number or email. **Watch me try to take a student's number out of this office.**
+**A CRM for admission counsellors. They call, message and follow up with students
+without ever seeing a full phone number or email address.**
 
-- **Protected:** only registered office computers can open it. Numbers are masked
-  on the server, bulk viewing is refused, and every view is in a tamper-evident log.
-- **One timeline:** calls, WhatsApp, SMS, email, video, web chat, enquiries and
-  walk-ins for each student, in one place.
-- **Next student first:** the most urgent student is already open. C calls, 1 to 5
-  save the outcome, Enter opens the next one.
+A CRM is the shared record of every student who has enquired: who they are, what was
+said, who looks after them and what happens next. EduCRM keeps that record inside the
+office, and puts every conversation with a student on one page.
 
-- **Leaks lead back to someone:** every student page and list carries a code. Type it in
-  from a photo to see who had that screen open, where and when.
-- **It says who needs attention, and why:** waiting for a reply, about to say STOP, applied
-  and gone quiet. Plain rules, no scores.
-- **AI that stays in the office:** it sums up a conversation and drafts a reply in the
-  student's language, on this computer. A draft with a fee or discount that is not on the
-  course sheet is thrown away. A person sends every message.
-- **Promises are on record:** a discount counts only after a team lead approves it.
+Built for the TAWG Creatology problem statement, NOVA '26 AI Hackathon, IIM Bangalore.
 
-## Try to break in
+![A student's page: every channel on one timeline, contact details hidden, next action on the right](docs/images/student.png)
+
+*Rohit typed a phone number in his email. The counsellor sees "[phone removed]".*
+
+**Contents:** [Problem](#the-problem) · [Brief and result](#what-the-brief-asked-for) ·
+[Security](#1-no-data-leaves-the-office) · [Channels](#2-one-crm-for-every-channel) ·
+[Leads and pipeline](#3-lead-capture-allocation-and-pipeline) ·
+[Attention and AI](#4-help-for-the-counsellor) · [Roles](#5-a-view-for-each-role) ·
+[Consent](#6-consent-minors-and-promises) · [Architecture](#how-it-works) ·
+[Real or simulated](#what-is-real-and-what-is-simulated) · [Cost](#cost) ·
+[Run it](#run-it) · [Limits](#known-limits)
+
+## The problem
+
+- **Student lists walk out of the door.** Counsellors save numbers on personal phones,
+  export lists and sign in from home.
+- **Conversations are scattered.** Calls, WhatsApp, SMS and email sit in separate tools, so
+  nobody sees the whole story and follow-ups are missed.
+- **The law is changing.** The main duties of the Digital Personal Data Protection Act
+  apply from 13 May 2027.
+
+A counsellor needs to *reach* a student, not to *hold* the number. EduCRM separates the two.
+
+## What the brief asked for
+
+| The brief | In EduCRM |
+|---|---|
+| Only registered office devices on the office network | Device certificate and network address checked on every request, before sign-in |
+| Contacts stay masked | Masked on the server, so the full number is not in the page at all |
+| Bulk export is blocked | No export exists. 30 students and 8 list pages per person per hour |
+| Every view is logged | A log that shows if any entry was changed later |
+| Seven channels, one timeline, one gateway | Calls, WhatsApp, SMS, email, web chat, video and walk-ins. [Some are simulated](#what-is-real-and-what-is-simulated) |
+| Lead capture and allocation | Website form, web chat, walk-ins and messages. New students go to the counsellor with the fewest open students |
+| Counselling pipeline | New, Contacted, Counselled, Applied, Paid, Enrolled, or dropped |
+| Role-based views | Counsellor, team lead and manager each have their own home page and permissions |
+
+Beyond the brief: tracing a photo of the screen, a break-in test you can run, a list of who
+needs attention and why, AI drafts that run inside the office, automatic messages, approval
+for discounts, and a cost calculator.
+
+## 1. No data leaves the office
+
+**Only office computers get in.** Each has a certificate, a digital ID card for the
+computer. Without it nobody reaches even the sign-in page. A lost laptop is
+revoked by the manager and refused from the next click.
+
+![A computer without a certificate is refused, and the attempt is logged](docs/images/refused.png)
+
+**The number is never sent to the browser.** The page shows two digits. To call or write,
+the counsellor picks the student, and the server looks up the number. Numbers
+and emails typed into messages are removed too.
+
+**Copying the list is stopped early.** There is no export. Each person can open 30 students
+and 8 list pages an hour. The manager sees who opens many students but works on few.
+
+**A photo can be traced.** No software stops a phone camera. So every student page and list
+carries a faint code. The manager types it in and sees who had that screen open, on which
+computer, and when.
+
+![The manager types the code from a photo and gets the person, the computer and the time](docs/images/trace-photo.png)
+
+**Also:** phone numbers and emails are encrypted in the database. Five wrong passwords lock
+a username for 15 minutes. Every entry in the log is tied to the one before it, so
+changing an old entry breaks the chain and shows.
+
+### Try to break in
 
 ```powershell
 .venv\Scripts\python -m app.break_in
 ```
 
-This plays a dishonest insider: thirteen attacks, run against the real application code on a
-temporary copy with 300 synthetic students. It then searches everything the application
-sent for a full number or email. It needs only the `pip install` step below: no
-certificate, no Caddy, no setup.
+It plays a dishonest insider: thirteen attacks on a temporary copy with 300 made-up students.
+It needs only the `venv` and `pip install` commands from [Run it](#run-it), not certificates or Caddy. The end of its output:
 
-All people, numbers, fees and conversations in it are **synthetic**. Phones start with
-00000, which no Indian number does, and emails end in the reserved `.example`.
+```text
+  6. Copy the whole list as the manager        stopped after 8 of 12 pages
+  9. Steal the database file                   0 readable numbers or emails
+ 10. Photograph the screen                     not stopped, but the page code names Asha Menon
+ 12. Trick the AI into a 50% discount          draft thrown away by the checks
+ 13. Rewrite the log to blame someone else     event 5 has been altered
 
-Also here: [SECURITY.md](SECURITY.md), [COSTS.csv](COSTS.csv), [DEMO.md](DEMO.md) and
-[STATUS.md](STATUS.md).
+Full phone numbers and emails taken: 0 of 300
+Names, courses and cities were seen, up to the hourly limits. All of it is in the log.
+```
 
-## How it fits together
+## 2. One CRM for every channel
+
+Everything a student sends or receives goes through one gateway and lands on one timeline,
+as in the first picture.
+
+- **Matching.** A message joins a student only if exactly one student has that number or
+  email. Unclear ones wait in a review queue for a team lead, so histories are not mixed up.
+- **WhatsApp rules.** Free replies are allowed for 24 hours after the student's last message.
+  After that, only approved wording. The page shows the time left.
+- **Real email, both ways.** With a mailbox connected, the counsellor writes from EduCRM and the
+  student's reply appears on the timeline.
+- **Stop means stop.** "STOP", "please stop messaging me" or "band karo" closes every channel. If
+  the wording is unclear, a person is asked to decide.
+
+## 3. Lead capture, allocation and pipeline
+
+![The students' website: a short form, and courses with fees and last dates](docs/images/public-site.png)
+
+The public website takes enquiries and chat messages. It runs apart from the CRM, and its
+database connection can only add: it has no way to read student data.
+
+A new student gets a counsellor, a stage and a date for the next action straight away. The team lead
+sees late students and can move them to someone else.
+
+![The pipeline, with days spent in each stage](docs/images/pipeline.png)
+
+## 4. Help for the counsellor
+
+![Today: who needs attention, with the reason, and the most urgent student already open](docs/images/today.png)
+
+**Today** opens with the most urgent student ready. Press C to call, 1 to 5 to save the result
+and Enter for the next student.
+
+**Needs attention** names up to five students and says why, in words: waiting 33 hours for a
+reply, asked about fees and got no answer, said they would apply and has not, may be asking us
+to stop. These are fixed rules, not a score. We have no real admission results to train a
+prediction on, so we do not show one.
+
+**AI on the office computer** (optional). Two buttons on a student's page:
+
+- **Sum up:** what they want, what was promised, what is open and the next step. Each line links
+  to the message it came from.
+- **Draft a reply** in the student's language: English, Hindi, Marathi or Hinglish.
+
+The model runs on the same computer through [Ollama](https://ollama.com), so student messages are
+not sent to an AI company. It sees one student's messages, without numbers or surname. It is told
+to use only the course sheet that the manager keeps. Code throws away a draft with an amount,
+percentage or date found neither on that sheet nor in the student's message, or with a discount
+that is not on the sheet. **The AI can still be wrong, so it never sends.** A counsellor
+reads, edits and sends.
+
+**Automatic messages** thank a new student, follow up a missed call, and remind about a visit or a
+payment. The manager switches each one on or off. They respect consent, STOP, office hours and a
+limit of one a day.
+
+![Automatic messages, with the exact wording and the limits that always apply](docs/images/automatic.png)
+
+## 5. A view for each role
+
+| Role | Sees | Can also |
+|---|---|---|
+| Counsellor | Own students | Call, write, save outcomes, record promises |
+| Team lead | The team's students, late ones first | Reassign, sort unclear messages, approve discounts |
+| Manager | All students, still masked | Manage staff and computers, trace photos, read the log, edit courses |
+
+These limits are enforced on the server for every request, not only hidden on the screen.
+
+![The manager's overview: where students stop, where they come from, what needs attention](docs/images/overview.png)
+
+![The team lead's page: late students and how fast each counsellor answers](docs/images/team.png)
+
+The figures are from the made-up demo data.
+
+## 6. Consent, minors and promises
+
+- **Consent** is stored with when and how it was given, and can be withdrawn.
+- **Under-18s** cannot be contacted until a guardian's consent is recorded.
+- **Promises** go on the student's record. A discount or fee waiver counts only after a team lead or the
+  manager approves it, and nobody approves their own.
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -66,22 +203,51 @@ flowchart LR
   channels -. "number would go to the provider, never to the browser" .-> student
 ```
 
-## What is simulated
+1. **Caddy**, a small web server at the door, checks the computer's certificate.
+2. **The gate** checks that the computer is registered and the network address is allowed.
+3. **The CRM** checks the person's role and limits, masks the contacts, writes the log and
+   sends the page.
+4. **The gateway** is the only part that uses a full number, and only to deliver a message.
 
-Calls, WhatsApp, SMS and video: nothing leaves the computer, and each item says
-"simulated". Email is simulated too until you set up a mailbox (see Real email). So is checking that a guardian is really the guardian. The web form, web
-chat and walk-ins are real. A real provider replaces one method, `Adapter.deliver`.
+| Part | Tool | Why |
+|---|---|---|
+| Application | Python, FastAPI | Small and easy to explain |
+| Pages | Jinja2, HTMX | Pages are built on the server, so masking happens there |
+| Database | SQLite, SQLAlchemy | One file for one office. PostgreSQL is the step up |
+| Door | Caddy with our own certificates | Checks computers before the application |
+| Passwords and contacts | Argon2, Fernet | Passwords cannot be reversed. Contacts are encrypted |
+| AI | A small model through Ollama | Runs inside the office, with no charge per use |
 
-## Known limits
+The main code: `app/gate.py` (door), `app/access.py` (who sees whom), `app/channels.py` (gateway),
+`app/scrub.py` (removes numbers), `app/attention.py` (who needs attention), `app/ai_check.py`
+(checks on the AI), `app/audit.py` (log), `app/trace.py` (photo codes).
 
-Nothing stops a person photographing the screen or remembering what they read. One
-server, SQLite, one office. See [SECURITY.md](SECURITY.md) for the rest.
+## What is real and what is simulated
 
-Needs Python 3.10+ and [Caddy](https://caddyserver.com/docs/install) 2.8+.
+| Real | Simulated, and labelled on screen |
+|---|---|
+| Website form, web chat, walk-ins | Calls, WhatsApp, SMS and video |
+| Email both ways, once a mailbox is connected | Email, until then |
+| Device check, masking, limits, log, photo tracing | Checking that a guardian is really the guardian |
+| AI drafts and summaries, once a model is installed | |
+| Attention rules, automatic messages, approvals | |
 
-## Set up (Windows PowerShell)
+A real provider for a channel replaces one method, `Adapter.deliver`. All people, numbers, fees
+and conversations are made up. Phones start with 00000, which no Indian number does.
 
-Install Caddy once, then open a **new** PowerShell window:
+## Cost
+
+**₹2,574 per counsellor per month with the AI server, ₹1,804 without it**, including 18% GST, for 10
+counsellors. Calls are the largest part. These are commercial prices, not free trials. Every price
+has a source in [COSTS.csv](COSTS.csv), which also lists what is not included. The manager's
+calculator works it out for other numbers.
+
+![The cost calculator](docs/images/costs.png)
+
+## Run it
+
+Needs Windows, macOS or Linux with Python 3.10 or newer, and [Caddy](https://caddyserver.com/docs/install)
+2.8 or newer. On Windows, in PowerShell. Open a new window after installing Caddy:
 
 ```powershell
 winget install CaddyServer.Caddy
@@ -108,137 +274,34 @@ Import-PfxCertificate -FilePath certs\devices\laptop.p12 -CertStoreLocation Cert
 Remove-Item certs\devices\laptop.p12
 ```
 
-## Demo logins
-
-`counsellor1` to `counsellor6`, `lead1`, `lead2` and `manager`. All share the password
-that `app.seed` prints; it is also `DEMO_PASSWORD` in `.env`.
-
-## Use your own staff instead of the demo ones
-
-Stop the app, then:
-
-```powershell
-.venv\Scripts\python -m app.new_office
-```
-
-It copies the old database to a backup file, starts an empty CRM and asks for the
-manager's name, username and password. Registered computers stay registered. The
-manager then adds everyone else under **Staff**, choosing each person's role and team.
-Each person gets a one-time password and must choose their own at the first sign-in.
-
-Add students under **Walk-in**, or let them write through the public site. In `.env`,
-`OFFICE_NAME` sets the name shown to staff and students, and `COURSES` your courses,
-separated by semicolons. Restart after a change. To go back to the demo:
-`python -m app.seed --reset`, which wipes the current data.
-
-## Run
+Then start it, and restart the browser once:
 
 ```powershell
 .venv\Scripts\python -m app.start
 ```
 
-This starts the CRM, the public site and Caddy. Ctrl+C stops all three.
-Restart the browser after installing the certificate, then open:
+- **https://localhost:8443** is the CRM. Choose the `EduCRM device laptop` certificate.
+- **https://localhost:8444** is the students' website.
 
-- https://localhost:8443: the CRM. Choose the `EduCRM device laptop` certificate.
-- https://localhost:8444: the public enquiry form and web chat. If asked for a
-  certificate there, something is wrong: it needs none.
+Demo logins: `counsellor1` to `counsellor6`, `lead1`, `lead2` and `manager`, all with the password that
+`app.seed` prints. To play a student, open **Demo tool: simulator** in the menu.
 
-To run them in separate windows: `app.run`, `app.public_run` and `app.gateway`.
+[docs/SETUP.md](docs/SETUP.md) covers macOS and Linux, real email, the AI model, your own staff, lost
+passwords and upgrading.
 
-## Channels
+**Tests:** `python -m pytest` runs 635 automated checks. 8 are skipped where Caddy is not installed.
 
-- **Simulator** (in the CRM) plays the student: pick a channel and a student ID.
-- Seeded student N has the phone `00000` followed by N in five digits: student 7 is
-  `00000 00007`. Use it in the public web chat to reach that student's timeline.
-- New people go to the counsellor with the fewest open students.
-- Team leads and the manager sort unclear messages in the **Review queue**.
-- Set `SIMULATOR=false` in `.env` to remove the simulator.
+## Known limits
 
-## Upgrading from an earlier stage
+- Nothing stops a photograph or a good memory. We make copying slow and traceable.
+- The person who runs the server holds the keys.
+- The AI can write a wrong sentence, or take a wrong figure from the student's own message.
+- One server and one office. No second factor at sign-in yet.
+- No independent security test has been done.
 
-Copy `.env`, `educrm.db` and the `certs` folder into the new code folder, then
-run the `pip install` and `app.setup_env` steps. The installed certificate and
-the login password keep working, and old leads are upgraded at the first start.
+[SECURITY.md](SECURITY.md) has the full list of threats, controls and gaps.
 
-**For the demo,** load fresh data instead, which includes overdue students and
-under-18s. This wipes the database, audit log included, so the laptop is
-registered again:
+## Other files
 
-```powershell
-.venv\Scripts\python -m app.seed --reset
-.venv\Scripts\python -m app.devices register certs\devices\laptop.crt --name laptop --owner manager
-```
-
-## macOS / Linux
-
-The same commands with `python3 -m venv .venv` and `.venv/bin/python`. Install
-Caddy from its site, and import `certs/ca.crt` and the `.p12` with your
-system's or browser's certificate manager.
-
-## Devices and network
-
-- Manager, in the app: **Security** lists devices, revokes them and shows refused attempts.
-- Command line: `python -m app.devices list`, `revoke ID`, `restore ID`.
-- After `seed --reset`, register an existing certificate again:
-  `python -m app.devices register certs/devices/laptop.crt --name laptop --owner manager`
-- `ALLOWED_IPS` in `.env` lists who may connect. Restart after a change.
-- New Wi-Fi address: run `python -m app.certs init` again and restart.
-
-## Real email
-
-Without this, email is simulated and says so. You need two mailboxes: a **new** one made
-only for EduCRM, and one of your own to play the student. For the new Gmail account, turn
-on 2-step verification and make an app password at myaccount.google.com/apppasswords.
-Stop the app, then:
-
-```powershell
-.venv\Scripts\python -m app.mail_setup
-.venv\Scripts\python -m app.mail_setup student 1
-```
-
-The first asks for the new address and its app password, and tries them. The second gives
-student 1 (Rohit) your own address. Real email goes **only** to addresses on that list
-(`EMAIL_ALLOWLIST` in `.env`), never to the made-up students. Start the app again. New
-mail is read every 20 seconds. `python -m app.mail_setup off` goes back to simulated.
-
-## AI drafts
-
-Without this, the two AI buttons are not shown and everything else works. Install
-[Ollama](https://ollama.com/download), stop the app, then:
-
-```powershell
-.venv\Scripts\python -m app.ai_setup
-```
-
-It checks for 7 GB of memory or more, names the model and tells you the one command that
-downloads it (about 5 GB). Run it again after the download to save the choice, then
-start the app. The student page now has **Sum up** and **Draft a reply**. The facts come
-from the **Course sheet**, which the manager edits. `python -m app.ai_setup off` hides
-the buttons again.
-
-## Automatic messages, attention and promises
-
-- A thank-you to new students and a follow-up after silence go out by themselves. The
-  manager switches each rule on or off under **Automatic messages**. Nothing goes to
-  somebody who said STOP or an under-18 without consent. Follow-ups go in office hours only.
-- The attention list uses the rules in `app/attention.py`, and shows the reason each time.
-- **Promises** on the student page: a discount or fee waiver waits for a team lead.
-- **Cost of a seat** on the manager's page works out the cost for your own numbers.
-
-## Locked out
-
-After 5 wrong passwords a username is refused for 15 minutes; after 15, the computer is.
-The manager lifts a lock under **Staff** or **Security**. If the manager is locked out:
-
-```powershell
-.venv\Scripts\python -m app.lockout manager
-```
-
-Add `--new-password` if the password is forgotten too.
-
-## Checks
-
-- Tests: `python -m pytest` (the end-to-end ones are skipped without Caddy)
-- Audit chain: `python -m app.verify_audit`
-- Break-in test: `python -m app.break_in`
+[SECURITY.md](SECURITY.md): one-page security note · [COSTS.csv](COSTS.csv): cost sheet ·
+[DEMO.md](DEMO.md): three-minute demo · [STATUS.md](STATUS.md): what was built and tested, stage by stage

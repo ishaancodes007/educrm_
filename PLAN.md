@@ -325,3 +325,47 @@ model), `COSTS.csv`, `README.md` and the break-in test. Then a clean run on Wind
 3. Send an enquiry from the public page with your address: a thank-you arrives once.
 4. Write STOP by email: nothing more can be sent.
 5. Ask in Hinglish about a fee that is on the sheet, then one that is not.
+
+## Stage 7: a live link for the judges
+
+The owner must submit a public web address tonight. Do only this stage. `README.md` has just been
+rewritten by the owner's request: change only the one line named in step 9.
+
+The problem: EduCRM refuses every computer without an office certificate, and a host such as
+Render ends HTTPS itself, so certificates cannot reach us. The answer is a separate **evaluation
+copy**. It still refuses strangers, and a judge registers their own browser with a code.
+
+1. A new entry point, `python -m app.live`, on one port (`PORT`, address `0.0.0.0`), without
+   Caddy. The CRM is at `/` and the students' site under `/ask`, both working in full: links,
+   forms, static files and the "Ask about this course" button. Keep the two applications and their
+   separate database rights.
+2. **Do not weaken `gate.py` or change how `app.start` behaves.** `app.live` is a wrapper in front.
+   It removes every `X-EduCRM-*` header the visitor sent, and then adds its own: the proxy secret, an
+   allowed address, and a device fingerprint taken from a signed, `Secure`, `HttpOnly` cookie.
+3. A visitor without the cookie sees the normal refusal page, so the rule is seen to work. Below it
+   is a short form: "Judging EduCRM? Enter the evaluation code." The right code registers that
+   browser as a new device named "Judge 1", "Judge 2" and so on. The manager can revoke it like any
+   other. Limit wrong codes, across all visitors as well as for each one. At most 50 devices.
+4. Every page says: "Evaluation copy with made-up data. Do not enter real details. Here a code stands in for
+   the office certificate and network check." Put it where it hides nothing.
+5. Safety: `app.live` refuses to start if real email or an AI model is set, or if the database is not
+   the demo data that it created itself. It never opens the owner's `educrm.db`.
+6. At each start it makes new keys in memory, a new temporary database and fresh demo data. The free
+   host wipes its disk at each restart anyway. `LIVE_CODE` and `DEMO_PASSWORD` come only from the
+   host's settings: no default, never in the repo, and refuse to start without them.
+7. Judges share the demo accounts, so one could use up the hourly limit or lock the manager out for
+   the others. Someone who has the code can press "Load fresh demo data" on the code page. Say
+   first that it signs everyone out.
+8. A `Dockerfile` (slim Python, not root, only what is needed) and a `.dockerignore` with `.env`,
+   `certs`, databases, `.git` and `tests`. It must run in 512 MB: measure it and record it.
+   Add a health address that touches no student data.
+9. Write `docs/LIVE.md`: the steps on Render for someone who has never deployed anything. When the
+   owner gives you the address, put it on one line under the first paragraph of `README.md`.
+10. Tests: forged headers, no cookie, a changed cookie, wrong code, too many codes, a revoked judge,
+    refusal to start with real settings, and that the public part still cannot read. Run the
+    break-in test and all others. Try the container itself if Docker is here; if not, say so.
+
+Say in `SECURITY.md`, in one line, how the evaluation copy differs from an office installation.
+
+Owner's tests: open the address on a phone without the code: refused. Enter the code: the sign-in page.
+Sign in as `counsellor1` and open Rohit. Send an enquiry from `/ask` and see it arrive.
