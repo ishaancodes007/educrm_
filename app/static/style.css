@@ -72,8 +72,8 @@ textarea { height: auto; min-height: 58px; resize: vertical; }
 /* ---- a page that is one sheet ---- */
 .sheet { max-width: 1240px; margin: 16px auto; background: var(--sheet); }
 .sheet.small { max-width: 640px; }
-.sheet > .head, .sheet > section { padding: 16px 24px; }
-.sheet > section, .sheet > form > section, .sheet > form > section { border-top: 1px solid var(--rule); }
+.sheet > .head, .sheet > section, .sheet > form > section { padding: 16px 24px; }
+.sheet > section, .sheet > form > section { border-top: 1px solid var(--rule); }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .head p { margin-top: 4px; }
 section > h2 { margin-bottom: 4px; }
@@ -218,6 +218,21 @@ td.words { max-width: 52ch; }
 .timeline article:target { background: var(--green-tint); }
 .sheet-table textarea { width: 100%; }
 .sheet-table td { vertical-align: top; }
+
+/* ---- the students' page ---- */
+.ask { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; padding: 32px 24px; }
+.ask h1 { font-size: 34px; line-height: 40px; }
+.ask .lead { max-width: 34em; margin: 12px 0; font-size: 18px; line-height: 27px; }
+.narrow-form { max-width: 560px; }
+.stack tbody th { text-align: left; font-weight: 600; font-size: inherit; font-stretch: inherit; color: inherit; }
+@media (max-width: 760px) {
+  .ask { grid-template-columns: 1fr; padding: 20px 24px; }
+  .stack thead { display: none; }
+  .stack tr, .stack td, .stack tbody th { display: block; border: 0; padding: 2px 0; }
+  .stack tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+  .stack td .button { margin-top: 8px; }
+}
 
 /* ---- page code: faint, behind everything on a student record or list ---- */
 .marked { position: relative; isolation: isolate; }

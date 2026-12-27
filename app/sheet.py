@@ -50,6 +50,20 @@ def export(settings, sheet: dict, demo: bool) -> None:
     os.replace(partial, target)
 
 
+def from_file(settings) -> dict:
+    """For the public site. If the file is missing or odd, the page says "Ask us"."""
+    try:
+        saved = json.loads(path(settings).read_text(encoding="utf-8"))
+        courses, office = dict(saved["courses"]), dict(saved["office"])
+        return {"courses": {c: {f: str(dict(courses.get(c, {})).get(f, "")) for f in PER_COURSE}
+                            for c in settings.courses},
+                "office": {f: str(office.get(f, "")) for f in OFFICE}, "demo": bool(saved.get("demo"))}
+    except (OSError, ValueError, KeyError, TypeError):
+        log.warning("No readable course sheet for the public site")
+        return {"courses": {c: dict.fromkeys(PER_COURSE, "") for c in settings.courses},
+                "office": dict.fromkeys(OFFICE, ""), "demo": False}
+
+
 def facts(sheet: dict, course: str, asked: str = "") -> list[str]:
     """What may be said to a student of this course, or who names another one."""
     lines = []

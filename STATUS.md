@@ -460,7 +460,20 @@ send their words. A new enquiry is thanked at any hour only in its first 15 minu
   numbers, emails and guarantees are thrown away too. Summary lines need a real message.
 - The draft lands in the message box, marked as a draft. Nothing is sent by it. The log
   records who used it, for which student, and how long it took, never the text.
-- 586 tests pass on Linux (54 new) with a stand-in model.
+- 580 tests pass on Linux (54 new) with a stand-in model.
 
 Limits: the checks cover figures and offers, not every sentence. A wrong statement without
 a figure can get through, so a person reads each draft.
+
+## Stage 6, part F: the student-facing page, done
+
+- https://localhost:8444 opens with the office's name, when a counsellor answers, and a
+  short form: name, phone or email, course, age, question, consent. City is gone.
+- Below it: each course with fee, eligibility and last date from the course sheet, with
+  "Ask about this course" that fills in the form and keeps what was typed. Then what
+  happens to a phone number. In demo data the page says that everything is an example.
+- The CRM writes the course sheet to `course_sheet.json` and the public process reads only
+  that file. The database still refuses it every read. Without the file it says "Ask us".
+- "Within 4 office hours" is the same limit that the attention list uses. It is an aim:
+  the software reminds a counsellor, it cannot make them answer.
+- Checked in Chromium at 1366, 766 and 390 px wide. 589 tests pass on Linux.

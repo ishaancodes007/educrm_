@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import DatabaseError
 
-from app import gate
+from app import gate, sheet
 from app.models import Interaction, PublicInbox
 from app.protect import Protector
 from app.public import create_public_app, public_secret
@@ -119,3 +119,38 @@ def test_a_damaged_submission_does_not_block_the_crm(app, settings, login):
     assert login("manager").get("/leads").status_code == 200
     assert rows(app, PublicInbox) == []
     assert len(rows(app, Interaction)) == 1
+
+
+# ---- the students' page ----
+
+def test_shows_the_course_sheet_from_the_file_only(app, settings):
+    book = sheet.from_file(settings)
+    book["courses"]["MBA"]["fee"] = "₹4,20,000 a year"
+    sheet.export(settings, book, demo=True)
+    page = visitor(settings).get("/").text
+    assert "₹4,20,000 a year" in page and "examples" in page and "within 4 office hours" in page
+    assert page.count("Ask about this course") == len(settings.courses)
+
+
+@pytest.mark.parametrize("content", [None, "{", "[]", '{"courses": 5, "office": {}}'])
+def test_a_missing_or_broken_file_only_says_ask_us(app, settings, content):
+    file = sheet.path(settings)
+    file.unlink(missing_ok=True)
+    if content:
+        file.write_text(content, encoding="utf-8")
+    response = visitor(settings).get("/")
+    assert response.status_code == 200 and "Ask us" in response.text
+
+
+def test_the_course_link_works_without_javascript(app, settings):
+    public = visitor(settings)
+    assert "<option selected>MBA</option>" in public.get("/?course=MBA").text
+    page = public.get("/?course=<script>x").text
+    assert "<script>x" not in page and "selected" not in page
+
+
+@pytest.mark.parametrize("contact,ok", [("+91 00000 00001", 200), ("a.b@mail.example", 200),
+                                        ("hello", 422)])
+def test_one_field_for_phone_or_email(app, settings, contact, ok):
+    data = {k: v for k, v in ENQUIRY.items() if k != "phone"} | {"contact": contact}
+    assert visitor(settings).post("/enquiry", data=data).status_code == ok

@@ -15,7 +15,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,7 +23,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import event, insert
 from starlette.exceptions import HTTPException
 
-from . import clock
+from . import attention, clock, sheet
 from .db import make_engine
 from .gate import IP_HEADER, SECRET_HEADER
 from .models import Base, PublicInbox
@@ -143,15 +143,24 @@ def create_public_app(settings) -> FastAPI:
         return reply(request, 200, "Thank you. A counsellor will contact you.", ok=True)
 
     @app.get("/")
-    def home(request: Request):
-        return templates.TemplateResponse(request, "public_home.html", {"courses": settings.courses})
+    def home(request: Request, course: str = Query("", max_length=80)):
+        """The course sheet comes from a file that the CRM writes, not from the database."""
+        book = sheet.from_file(settings)
+        return templates.TemplateResponse(request, "public_home.html", {
+            "courses": settings.courses, "chosen": course if course in settings.courses else "",
+            "sheet": book, "demo": book["demo"], "reply_hours": attention.REPLY_HOURS,
+            "office_facts": [(label, book["office"][f]) for f, label in sheet.OFFICE.items()
+                             if book["office"][f]]})
 
     @app.post("/enquiry")
     def enquiry(request: Request, name: str = Form(max_length=100),
                 phone: str = Form("", max_length=30), email: str = Form("", max_length=200),
+                contact: str = Form("", max_length=200),
                 course: str = Form("", max_length=80), city: str = Form("", max_length=50),
                 text: str = Form("", max_length=2000), age: int = Form(ge=10, le=99),
                 consent: Literal["yes"] = Form()):
+        if contact:
+            phone, email = ("", contact) if "@" in contact else (contact, "")
         return accept(request, "webform", phone, email, name=name, city=city, text=text, age=age,
                       consent=True, course=course if course in settings.courses else "")
 
