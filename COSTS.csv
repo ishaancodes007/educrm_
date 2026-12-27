@@ -1,21 +1,26 @@
 ﻿Item,Usage per counsellor per month,Quantity,Unit,Unit price,Currency,INR per seat per month before GST,Source,Checked on,How the price was read
-"Call, student's leg",40 calls a day x 2 min x 22 days,1760,minute,0.38,INR,668.80,https://www.plivo.com/voice/pricing/in/,2026-12-27,"vendor page, read through a search result"
+"Server, 16 GB, 4 cores, for the AI model, Mumbai",730 hours shared by 10 seats,73,hour,0.1129,USD,761.25,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
+Server backups,40 GB of snapshots shared by 10 seats,4,GB-month,0.05,USD,18.47,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
+"EduCRM, the AI model and open-source parts",no licence fee,1,seat,0,INR,0.00,requirements.txt,2026-12-27,licences
+"SOFTWARE AND HOSTING, WITH GST",10 seats,,,,,920.07,,2026-12-27,calculated
+"Call, student's leg",40 answered calls a day x 2 min x 22 days,1760,minute,0.38,INR,668.80,https://www.plivo.com/voice/pricing/in/,2026-12-27,"vendor page, read through a search result"
 "Call, counsellor's browser leg",same minutes,1760,minute,0.25,INR,440.00,https://www.plivo.com/voice/pricing/in/,2026-12-27,"vendor page, read through a search result"
 WhatsApp replies and utility templates,600 messages; Meta's free 1000 a month ignored,600,message,0.115,INR,69.00,https://myoperator.com/blog/whatsapp-business-api-pricing-india-2026,2026-12-27,reseller's page; Meta's own INR rate card could not be opened
 WhatsApp marketing templates,100 messages,100,message,0.8631,INR,86.31,https://m.aisensy.com/blog/whatsapp-api-new-pricing/,2026-12-27,reseller's page; Meta's own INR rate card could not be opened
 SMS,100 messages of one part; pack of 5000,100,message,0.25,INR,25.00,https://msg91.com/in/pricing/sms,2026-12-27,"vendor page, read through a search result"
-Email,200 emails,200,email,0.0001,USD,1.85,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
+Email,"200 emails, thank-you and follow-up messages included",200,email,0.0001,USD,1.85,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
 Video,10 calls x 15 min x 2 people; free minutes ignored,300,participant-minute,0.004,USD,110.84,https://www.100ms.live/pricing,2026-12-27,"vendor page, read through a search result"
-"Server, 2 GB, Mumbai",730 hours shared by 10 seats,73.0,hour,0.01612,USD,108.69,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
-Server backups,40 GB of snapshots shared by 10 seats,4.0,GB-month,0.05,USD,18.47,https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/current/ap-south-1/index.json,2026-12-27,"vendor price list, read directly"
-EduCRM and its open-source parts,no licence fee,1,seat,0,INR,0.00,requirements.txt,2026-12-27,licences
-Total before GST,,,,,,1528.96,,2026-12-27,calculated
-GST,18% on everything,,,,,275.21,,2026-12-27,calculated
-TOTAL PER SEAT PER MONTH,10 seats,,,,,1804.18,,2026-12-27,calculated
+"CALLS AND MESSAGES, WITH GST",10 seats,,,,,1654.12,,2026-12-27,calculated
+Total before GST,10 seats,,,,,2181.52,,2026-12-27,calculated
+GST,18% on everything,,,,,392.67,,2026-12-27,calculated
+"TOTAL PER SEAT PER MONTH, WITH GST",10 seats,,,,,2574.19,,2026-12-27,calculated
+The same without the AI model,2 GB server; every other feature works,,,,,1804.17,,2026-12-27,calculated
 Phone number rental,no published price found; ask the provider,,,unknown,,"unknown, not in the total",,,
 SMS sender checks (DLT) per message,"a few paise reported, no published price; registration is a one-time Rs 5000 plus GST",,,unknown,,"unknown, not in the total",,,
 Domain name for the public site,depends on the registrar,,,unknown,,"unknown, not in the total",,,
 "Installation, support and office computers",not priced,,,unknown,,"unknown, not in the total",,,
 Assumption: exchange rate,"Rs 92.3659 per US dollar, RBI reference rate of 18 Dec 2026",,,,,,https://www.msei.in/markets/Currency/Historical-Data/RBIReferenceRateArchives.aspx,2026-12-27,read through a search result
 Assumption: usage,"our estimate of a busy admissions month, not measured. Calls are most of the cost, so test that figure first",,,,,,,,
+Assumption: unanswered calls,"the 40 calls are answered ones. The provider bills a call from the moment it is answered, so ringing is not counted. Whole minutes are billed, so 2 minutes means the length after rounding up",,,,,,https://www.plivo.com/docs/faq/billing-and-invoices/billing-concepts.md,2026-12-27,read through a search result
 Assumption: WhatsApp,since 1 Oct 2026 Meta also charges for replies inside the 24-hour window,,,,,,https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/non-template-messages,2026-12-27,read through a search result
+Assumption: AI model,"it runs on the server without a graphics card. Speed on this server is not measured. In one office it can run on the office computer instead, at no monthly cost",,,,,,,,

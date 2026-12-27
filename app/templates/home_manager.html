@@ -41,6 +41,7 @@
         <tr><td>Email</td><td{% if email[1] %} class="red"{% endif %}>{{ email[0] }}</td></tr>
         <tr><td>Automatic messages</td><td><a href="/automatic">{{ messages }}</a></td></tr>
         <tr><td>Course sheet</td><td><a href="/courses">Fees, dates and hostel</a></td></tr>
+        <tr><td>Cost of a seat</td><td><a href="/costs">Work out the monthly cost</a></td></tr>
         <tr><td>Office computers</td><td><a href="/devices">{{ devices.get("active", 0) }} active, {{ devices.get("revoked", 0) }} revoked</a></td></tr>
       </tbody></table>
     </section>

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               ai, automatic, lockout, mail, notify, security, sheet, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
+               ai, automatic, costs, lockout, mail, notify, security, sheet, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Lead, LeadDetail, SystemState, User
@@ -47,7 +47,7 @@ DENIED = {
     "audit.refused": "Audit log refused", "devices.refused": "Security page refused",
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
     "workflow.refused": "Change refused", "staff.refused": "Staff page refused", "automatic.refused": "Automatic messages refused",
-    "courses.refused": "Course sheet refused",
+    "courses.refused": "Course sheet refused", "costs.refused": "Cost calculator refused",
 }
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
@@ -477,6 +477,6 @@ def create_app(settings: Settings) -> FastAPI:
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
         polling_user=polling_user, postman=postman, is_demo=is_demo, queue=queue_of, list_rows=list_rows)
-    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic, sheet, ai):
+    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic, sheet, ai, costs):
         routes.add(app, crm)
     return app

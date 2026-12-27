@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Cost of a seat, EduCRM{% endblock %}
+{% macro rupees(n) %}₹{{ "{:,.0f}".format(n) }}{% endmacro %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>{{ rupees(sums.total) }} for each counsellor each month</h1><p class="muted">With GST. {{ rupees(sums.run) }} is software and hosting, {{ rupees(sums.talk) }} is calls and messages. For {{ u.seats }} counsellors that is {{ rupees(sums.total * u.seats) }} a month.</p></div></div>
+  {% if wrong %}<p class="bar stop" role="alert"><span class="red">A number was outside its limits, so the usual value was used instead.</span></p>{% endif %}
+  <div class="two">
+    <section>
+      <h2>Your office</h2>
+      <form method="get" action="/costs" class="fields">
+        {% for name, label in labels.items() %}<label>{{ label }} <input type="number" name="{{ name }}" value="{{ u[name] }}" min="{{ limits[name][0] }}" max="{{ limits[name][1] }}" required></label>{% endfor %}
+        <label>AI drafts <select name="ai"><option value="1"{% if u.ai %} selected{% endif %}>On the server</option><option value="0"{% if not u.ai %} selected{% endif %}>Off, or on an office computer</option></select></label>
+        <button class="main">Work out the cost</button>
+      </form>
+    </section>
+    <section>
+      <h2>For one counsellor, before GST</h2>
+      <table>
+        <thead><tr><th>Item</th><th class="n">Rupees a month</th></tr></thead>
+        <tbody>
+          {% for row in lines if row[7] %}<tr><td>{{ row[1] }}</td><td class="n">{{ "{:,.2f}".format(row[7]) }}</td></tr>{% endfor %}
+          <tr><td>GST, 18%</td><td class="n">{{ "{:,.2f}".format(sums.gst) }}</td></tr>
+          <tr class="total"><td>Total with GST</td><td class="n">{{ "{:,.2f}".format(sums.total) }}</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">The first numbers are our estimate of a busy month, not measured. Phone number rental, SMS sender checks, a domain name and support are not included, because we found no published price. Sources are in COSTS.csv.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

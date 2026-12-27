@@ -477,3 +477,15 @@ a figure can get through, so a person reads each draft.
 - "Within 4 office hours" is the same limit that the attention list uses. It is an aim:
   the software reminds a counsellor, it cannot make them answer.
 - Checked in Chromium at 1366, 766 and 390 px wide. 589 tests pass on Linux.
+
+## Stage 6, part G: cost sheet, done
+
+- **₹2,574.19 per seat per month** with GST, for 10 seats: ₹920.07 software and hosting,
+  ₹1,654.12 calls and messages. It went up from ₹1,804.18 because it now includes a
+  16 GB server for the AI model. Without the model it is ₹1,804.17.
+- `app/costs.py` holds the formulas. `python -m app.costs` writes `COSTS.csv`, and the
+  manager's calculator (`/costs`) uses the same code. Tests compare the two, and also work
+  the file out again from its own numbers.
+- Usage is unchanged. The provider bills a call from the moment it is answered, so the
+  sheet now says that the 40 calls a day are answered ones.
+- Not known: how fast the model is on that server. Owner: open each price link.
