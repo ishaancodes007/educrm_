@@ -32,6 +32,19 @@ class Settings:
     simulator: bool = True
     office_name: str = "Admissions office"
     courses: tuple = tuple(COURSES)
+    # Real email. Without an address and a password, email stays simulated.
+    email_address: str = ""
+    email_password: str = ""
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    email_allowlist: tuple = ()  # who may get real email; ("*",) is everyone
+    email_test_student: int = 0  # the seed gives this one the first allowed address
+
+    @property
+    def email_on(self) -> bool:
+        return bool(self.email_address and self.email_password)
 
 
 def load_settings() -> Settings:
@@ -62,4 +75,13 @@ def load_settings() -> Settings:
         office_name=os.getenv("OFFICE_NAME", "Admissions office"),
         courses=tuple(c.strip()[:80] for c in os.getenv("COURSES", "").split(";") if c.strip())
         or tuple(COURSES),
+        email_address=os.getenv("EMAIL_ADDRESS", "").strip().lower(),
+        email_password=os.getenv("EMAIL_PASSWORD", ""),
+        smtp_host=os.getenv("SMTP_HOST") or "smtp.gmail.com",
+        smtp_port=int(os.getenv("SMTP_PORT") or 465),
+        imap_host=os.getenv("IMAP_HOST") or "imap.gmail.com",
+        imap_port=int(os.getenv("IMAP_PORT") or 993),
+        email_allowlist=tuple(a.strip().lower() for a in os.getenv("EMAIL_ALLOWLIST", "").split(",")
+                              if a.strip()),
+        email_test_student=int(os.getenv("EMAIL_TEST_STUDENT") or 0),
     )

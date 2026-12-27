@@ -1,4 +1,4 @@
-<div class="timeline" id="timeline" tabindex="0" aria-label="Timeline" hx-get="/leads/{{ s.id }}/updates?after={{ s.last_id }}" hx-trigger="every 5s" hx-swap="outerHTML">
+<div class="timeline" id="timeline" tabindex="0" aria-label="Timeline" hx-get="/leads/{{ s.id }}/updates?after={{ s.last_id }}&amp;seen={{ s.version }}" hx-trigger="every 5s" hx-swap="outerHTML">
   {% for heading, items in timeline %}
   <h2>{{ heading }}</h2>
   {% for item in items %}
@@ -6,8 +6,9 @@
     <span class="margin">{{ item.time }}</span>
     <div class="body">
       {% if item.simulated %}<span class="sim">simulated</span>{% elif item.unverified %}<span class="sim">sender not verified</span>{% endif %}
-      <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ item.channel }}"/></svg><strong>{{ item.label }}</strong>{% if item.template %} template{% endif %} {{ item.who | scrub }}{% if item.status %}. {{ item.status }}{% endif %}
+      <svg class="icon" aria-hidden="true"><use href="/static/icons.svg#{{ item.channel }}"/></svg><strong>{{ item.label }}</strong>{% if item.template %} template{% endif %} {{ item.who | scrub }}{% if item.status %}. <span{% if item.failed %} class="red"{% endif %}>{{ item.status | capitalize }}</span>{% endif %}
       {% if item.body %}<p>{{ item.body | scrub }}</p>{% endif %}
+      {% if item.failed %}<form method="post" action="/leads/{{ s.id }}/retry/{{ item.id }}" class="line"><span class="red">{{ item.failed }}</span><button>Send again</button></form>{% endif %}
     </div>
   </article>
   {% endfor %}

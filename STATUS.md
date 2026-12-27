@@ -366,3 +366,29 @@ code. A day is planned, not a time. **Not tested:** Windows.
 - Known side effect: a colleague can lock someone else's username for 15 minutes on
   purpose. It is in the log, with the person's name.
 - 440 tests pass on Linux (10 new).
+
+## Stage 6, part B: real email, done
+
+- `python -m app.mail_setup` connects a mailbox (SMTP and IMAP, Python's own library) and
+  tries it before saving to `.env`. `mail_setup student 1` sets a student's address from
+  the terminal, and the seed keeps it after a reset.
+- Sending: the page only puts the message in an outbox. A background worker sends it, and
+  the open page changes from "Sending" to "Sent" by itself. A failure shows "Not sent",
+  the reason and **Send again**. The rules are checked again just before it goes.
+- After a crash in the middle of sending, it says the message may have gone and lets a
+  person decide, so nothing is sent twice by itself.
+- Receiving: every 20 seconds, only mail that arrived after connecting. Nothing is marked
+  as read. A reply counts as the student's only if it names a message of ours **and**
+  comes from the address we sent to; anything else is marked "sender not verified", and
+  cannot undo an opt-out.
+- Quoted text, signatures and HTML are removed, then numbers and emails. Attachments are
+  not opened, but mentioned. Newsletters and "no-reply" senders are ignored. Out-of-office
+  replies are shown but change nothing. A bounce turns the email into "Not sent".
+- The manager's overview shows whether the mailbox is connected.
+- 474 tests pass on Linux (34 new) with a small mail server of our own. A Chromium run
+  sent an email and saw the reply arrive. **Not tested:** Gmail itself, and Windows.
+
+Departure from the plan: an empty `EMAIL_ALLOWLIST` means **nobody**, not everyone. `*`
+means everyone. Forgetting the setting is then harmless.
+
+Limits: one mailbox for the office. Mail that Gmail puts in Spam is not read.

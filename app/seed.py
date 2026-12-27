@@ -110,6 +110,12 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
                 if lead.stage in OPEN else None))
         if talk:
             add_talk(db, protector, rng)
+            student = db.get(Lead, settings.email_test_student)
+            mine = [a for a in settings.email_allowlist if a != "*"]
+            if student and mine:  # the owner's own address, from .env
+                address = mine[0]
+                student.email_enc = protector.encrypt(address)
+                student.email_hash = protector.email_hash(address)
         db.commit()
 
 

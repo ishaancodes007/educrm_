@@ -36,6 +36,12 @@ class Adapter:
         self.simulated = simulated
         self.needs_text = needs_text
 
+    queued = False  # True if a background worker sends it, not the page
+
+    def refuses(self, address: str) -> str | None:
+        """Why this address may not be used, if it may not."""
+        return None
+
     def deliver(self, address: str, text: str) -> str:
         """Send to a full number or email, and return a status. Never log the address."""
         raise NotImplementedError
@@ -61,6 +67,15 @@ ADAPTERS = {
     "walkin": Adapter("Walk-in", kind="visit"),
 }
 WEB = ("webchat", "webform")  # anyone can type any number there
+
+
+def adapter_for(settings, channel: str) -> Adapter | None:
+    """The real adapter where one is set up, otherwise the simulated one."""
+    if channel == "email" and settings.email_on:
+        from .mail import RealEmail
+        return RealEmail(settings)
+    return ADAPTERS.get(channel)
+
 
 # WhatsApp templates: the only thing allowed outside the 24-hour window.
 TEMPLATES = {
@@ -107,13 +122,15 @@ def why_not(db: Session, lead: Lead, adapter: Adapter, address: str) -> Refused 
     if not address:
         what = "a phone number" if adapter.address == "phone" else "an email address"
         return Refused("no_address", f"This student has not given {what}.")
+    if text := adapter.refuses(address):
+        return Refused("not_allowed", text)
     return None
 
 
 def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
          channel: str, text: str = "", template: str = "") -> Interaction:
     """Contact a lead. The caller has checked that the user may, and commits."""
-    adapter = ADAPTERS.get(channel)
+    adapter = adapter_for(settings, channel)
     if adapter is None or adapter.address is None:
         raise Refused("not_outbound", "You cannot send on that channel.")
     address = protector.decrypt(lead.phone_enc if adapter.address == "phone" else lead.email_enc)
@@ -135,8 +152,11 @@ def send(db: Session, settings, protector: Protector, user: User, lead: Lead,
             raise Refused("outside_24h", "The student has not written on WhatsApp in the last "
                                          "24 hours. Send a template instead.")
 
-    status = adapter.deliver(address, body)
+    status = "sending" if adapter.queued else adapter.deliver(address, body)
     item = _add(db, lead.id, channel, "out", kind, body, status, adapter.simulated, user.id)
+    if adapter.queued:
+        from . import mail
+        mail.queue(db, settings, item)
     audit.append(db, settings.audit_key, "channel.sent", actor_id=user.id, lead_id=lead.id,
                  detail=f"{channel} {kind} interaction={item.id}")
     return item
@@ -217,7 +237,7 @@ def valid_email(email: str) -> bool:
     return bool(re.fullmatch(r"[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+", (email or "").strip()))
 
 
-def _current(db, lead_id: int) -> int:
+def current_id(db, lead_id: int) -> int:
     """Follow merges to the record in use now."""
     while row := db.get(LeadMerge, lead_id):
         lead_id = row.into_id
@@ -227,7 +247,7 @@ def _current(db, lead_id: int) -> int:
 def match(db: Session, protector: Protector, phone: str, email: str) -> tuple[str, list[int]]:
     """Return ("one" | "new_contact" | "several" | "conflict", lead IDs)."""
     by_phone, by_email = (
-        {_current(db, i) for i in db.scalars(select(Lead.id).where(column == value))}
+        {current_id(db, i) for i in db.scalars(select(Lead.id).where(column == value))}
         if given else set()
         for given, column, value in (
             (phone, Lead.phone_hash, protector.phone_hash(phone)),
@@ -274,18 +294,32 @@ def merge(db: Session, settings, protector: Protector, keep: Lead, drop: Lead,
 
 # ---- inbound ----
 
-def receive(db: Session, settings, protector: Protector, channel: str, *, phone="", email="",
-            text="", name="", course="", city="", age=None, consent=False,
-            simulated=False, actor_id=None, created_at=None) -> None:
+def receive(db: Session, settings, protector: Protector, channel: str, **fields) -> None:
     """Take in one message or call. Returns nothing on purpose: telling the
     caller what matched would let them look people up by number. Caller commits."""
+    take_in(db, settings, protector, channel, **fields)
+
+
+def take_in(db: Session, settings, protector: Protector, channel: str, *, phone="", email="",
+            text="", name="", course="", city="", age=None, consent=False, simulated=False,
+            actor_id=None, created_at=None, lead_id=None, trusted=None,
+            automatic=False) -> Interaction | None:
+    """Returns the timeline item, or None if it went to the review queue.
+
+    lead_id    already known to be theirs, so no matching is needed
+    trusted    False if anyone could have claimed to be this sender
+    automatic  written by a machine (out of office): shown, but it changes nothing
+    """
+    trusted = channel not in WEB if trusted is None else trusted
     adapter = ADAPTERS[channel]
     phone = phone if valid_phone(phone) else ""
     email = email.strip() if valid_email(email) else ""
     if not phone and not email:
         raise Refused("no_sender", "Give a valid phone number or email.")
-    body, wish = scrub(text), optout.read(text)
-    reason, ids = match(db, protector, phone, email)
+    body, wish = scrub(text), None if automatic else optout.read(text)
+    reason, ids = ("one", [lead_id]) if lead_id else match(db, protector, phone, email)
+    if automatic and reason != "one":
+        return None  # a machine is not a new student
 
     if len(ids) > 1:  # exact duplicates join up by themselves
         leads = [db.get(Lead, i) for i in ids]
@@ -306,19 +340,22 @@ def receive(db: Session, settings, protector: Protector, channel: str, *, phone=
         for lead_id in ids:
             opt_out(db, settings, lead_id, channel, actor_id)
     if reason == "one":
-        # The website cannot prove who is typing, so it cannot undo an opt-out.
-        if _keyword(text) in START and channel not in WEB:
+        # Someone unproven cannot undo an opt-out.
+        if _keyword(text) in START and trusted and not automatic:
             _opt_in(db, settings, ids[0], channel, actor_id)
         item = _add(db, ids[0], channel, "in", adapter.kind, body, "received", simulated,
                     created_at=created_at,
                     from_hash=protector.phone_hash(phone) if phone else "")
         audit.append(db, settings.audit_key, "channel.received", actor_id=actor_id,
                      lead_id=ids[0], detail=f"{channel} {adapter.kind} interaction={item.id}")
+        if automatic:
+            item.status = "automatic reply"
+            return item
         _said_about_self(db, settings, ids[0], channel, age, consent)
         if wish == "unsure":
             flag(db, settings, ids[0], channel, actor_id)
         workflow.student_wrote(db, ids[0])
-        return
+        return item
     row = ReviewItem(
         reason=reason, candidates=",".join(map(str, ids[:40])), channel=channel,
         kind=adapter.kind, body=body, simulated=simulated, name=scrub(name, 100),

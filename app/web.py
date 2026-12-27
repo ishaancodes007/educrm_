@@ -1,5 +1,6 @@
 """Routes. Every permission check is made here, on the server."""
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,10 +17,10 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               lockout, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
+               lockout, mail, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import AuditEvent, Base, Device, Interaction, Lead, LeadDetail, User
+from .models import AuditEvent, Base, Device, Lead, LeadDetail, User
 from .protect import Protector
 from .scrub import scrub
 
@@ -87,7 +88,18 @@ def create_app(settings: Settings) -> FastAPI:
     templates.env.globals["simulator"] = settings.simulator
     office = gate.Gate(settings, sessions)
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    postman = mail.Worker(sessions, settings, protector) if settings.email_on else None
+
+    @asynccontextmanager
+    async def background(_app):
+        """Runs with the real server only; tests call the workers' functions themselves."""
+        if postman:
+            postman.start()
+        yield
+        if postman:
+            postman.stop()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=background)
     app.state.settings = settings
     app.state.sessions = sessions
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -309,7 +321,7 @@ def create_app(settings: Settings) -> FastAPI:
         return today.queue(db, settings, user, clock.today() + timedelta(days=1), seen)
 
     def student_context(db, user, lead, after=None):
-        student = student_page.build(db, protector, lead)
+        student = student_page.build(db, settings, protector, lead)
         return {
             "user": user, "s": student, "today": clock.today(),
             "timeline": student_page.timeline(db, lead, student["first"], after),
@@ -337,12 +349,11 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/leads/{lead_id}/updates")
     def lead_updates(request: Request, lead_id: int = PathParam(ge=1, le=MAX_ID),
-                     after: int = Query(0, ge=0, le=MAX_ID),
+                     after: int = Query(0, ge=0, le=MAX_ID), seen: str = Query("", max_length=12),
                      user: User = Depends(polling_user), db: Session = Depends(get_db)):
         """The open student page asks every few seconds for new messages."""
         mine = db.scalar(access.visible_leads(user).where(Lead.id == lead_id))
-        new = mine and db.scalar(select(Interaction.id).where(
-            Interaction.lead_id == lead_id, Interaction.id > after).limit(1))
+        new = mine and student_page.version(db, lead_id) != seen
         lead, refusal = open_lead(request, lead_id, user, db) if new else (None, None)
         if lead is None:
             db.commit()
@@ -448,7 +459,7 @@ def create_app(settings: Settings) -> FastAPI:
     crm = SimpleNamespace(
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
-        polling_user=polling_user, queue=queue_of, list_rows=list_rows)
+        polling_user=polling_user, postman=postman, queue=queue_of, list_rows=list_rows)
     for routes in (home, channel_routes, workflow_routes, staff):
         routes.add(app, crm)
     return app

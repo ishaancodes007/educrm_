@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import access, channels, workflow
+from . import access, channels, mail, workflow
 from .models import Lead, User
 from .protect import mask_email, mask_phone
 from .scrub import scrub
@@ -35,13 +35,28 @@ def add(app: FastAPI, crm) -> None:
         if refusal:
             return refusal
         try:
-            channels.send(db, settings, protector, user, lead, channel, text, template)
+            item = channels.send(db, settings, protector, user, lead, channel, text, template)
         except channels.Refused as refused:
             # Only a known channel name is logged, never what was typed.
             known = channel if channel in channels.ADAPTERS else "unknown"
             return refuse(request, db, user, lead, refused, known, (known, scrub(text)))
         db.commit()
-        return RedirectResponse(f"/leads/{lead.id}?done={channel}", status_code=303)
+        done = "queued" if item.status == "sending" else channel
+        return RedirectResponse(f"/leads/{lead.id}?done={done}", status_code=303)
+
+    @app.post("/leads/{lead_id}/retry/{interaction_id}")
+    def retry(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),
+              interaction_id: int = Path(ge=1, le=MAX_ID),
+              user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
+        lead, refusal = crm.open_lead(request, lead_id, user, db)
+        if refusal:
+            return refusal
+        try:
+            mail.retry(db, settings, protector, user, lead, interaction_id)
+        except channels.Refused as refused:
+            return refuse(request, db, user, lead, refused, "email")
+        db.commit()
+        return RedirectResponse(f"/leads/{lead.id}?done=queued", status_code=303)
 
     @app.post("/leads/{lead_id}/visit")
     def visit(request: Request, lead_id: int = Path(ge=1, le=MAX_ID),

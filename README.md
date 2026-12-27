@@ -176,6 +176,23 @@ system's or browser's certificate manager.
 - `ALLOWED_IPS` in `.env` lists who may connect. Restart after a change.
 - New Wi-Fi address: run `python -m app.certs init` again and restart.
 
+## Real email
+
+Without this, email is simulated and says so. You need two mailboxes: a **new** one made
+only for EduCRM, and one of your own to play the student. For the new Gmail account, turn
+on 2-step verification and make an app password at myaccount.google.com/apppasswords.
+Stop the app, then:
+
+```powershell
+.venv\Scripts\python -m app.mail_setup
+.venv\Scripts\python -m app.mail_setup student 1
+```
+
+The first asks for the new address and its app password, and tries them. The second gives
+student 1 (Rohit) your own address. Real email goes **only** to addresses on that list
+(`EMAIL_ALLOWLIST` in `.env`), never to the made-up students. Start the app again. New
+mail is read every 20 seconds. `python -m app.mail_setup off` goes back to simulated.
+
 ## Locked out
 
 After 5 wrong passwords a username is refused for 15 minutes; after 15, the computer is.

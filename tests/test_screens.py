@@ -119,10 +119,10 @@ def test_polling_shows_nothing_to_others_and_stops(login):
 
 def test_polling_does_not_keep_a_session_alive(login, later):
     client = login("counsellor1")
-    client.get("/leads/1")
+    poll = poll_url(client.get("/leads/1").text, "leads/1/updates")
     for minutes in (5, 10, 14):
         later(minutes=minutes)
-        assert client.get("/leads/1/updates?after=0").status_code in (204, 286)
+        assert client.get(poll).status_code in (204, 286)
     later(minutes=16)
     assert client.get("/leads/1/updates", headers={"HX-Request": "true"}).status_code == 401
 

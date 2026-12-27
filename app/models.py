@@ -91,6 +91,25 @@ class Interaction(Base):
     actor: Mapped[User | None] = relationship(lazy="joined")
 
 
+class MailItem(Base):
+    """A real email behind a timeline item: its ID, and whether it went."""
+    __tablename__ = "mail_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    interaction_id: Mapped[int | None] = mapped_column(ForeignKey("interactions.id"), index=True)
+    message_id: Mapped[str] = mapped_column(String(300), index=True)
+    outgoing: Mapped[bool]
+    state: Mapped[str] = mapped_column(String(10), index=True)  # queued | sending | sent | failed | received
+    reason: Mapped[str] = mapped_column(String(20))
+    verified: Mapped[bool]  # it answers a message that we sent to this very address
+
+
+class MailState(Base):
+    """How far the inbox has been read."""
+    __tablename__ = "mail_state"
+    name: Mapped[str] = mapped_column(String(20), primary_key=True)
+    value: Mapped[int]
+
+
 class LeadDetail(Base):
     """Working details of a lead: next action and age."""
     __tablename__ = "lead_details"

@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, audit, channels, clock, today, watch, words, workflow
+from . import access, audit, channels, clock, mail, today, watch, words, workflow
 from .models import AuditEvent, Device, Interaction, Lead, LeadDetail, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
@@ -71,6 +71,15 @@ def add(app: FastAPI, crm) -> None:
         return [(label, n, enrolled[label], round(100 * enrolled[label] / n, 1))
                 for label, n in counts.most_common()]
 
+    def email_state():
+        """(what to say about real email, whether something is wrong)"""
+        if crm.postman is None:
+            return "Simulated", False
+        if crm.postman.problem:
+            return mail.REASONS[crm.postman.problem], True
+        checked = crm.postman.checked_at
+        return (f"Connected, last checked {words.at(checked)}" if checked else "Connecting"), False
+
     @app.get("/home")
     def home(request: Request, user: User = Depends(crm.current_user),
              db: Session = Depends(crm.get_db)):
@@ -118,7 +127,7 @@ def add(app: FastAPI, crm) -> None:
         return crm.page(
             request, "home_manager.html", user=user, teams=rows, everyone=everyone, funnel=funnel,
             busiest=max(workflow.OPEN, key=lambda s: here[s]), new=new, before=before, held=held,
-            sources=found, reviews=reviews, unusual=len(unusual), ok=ok, chain=chain,
+            sources=found, reviews=reviews, email=email_state(), unusual=len(unusual), ok=ok, chain=chain,
             devices=dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all()))
 
     @app.get("/queue")

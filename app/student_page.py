@@ -1,10 +1,16 @@
 """Everything the student page shows, already masked and in plain words."""
-from . import channels, clock, optout, promise, words, workflow
+import hashlib
+
+from sqlalchemy import select
+
+from . import channels, clock, mail, optout, promise, words, workflow
+from .models import Interaction, MailItem
 from .protect import mask_email, mask_phone
 
 SENDABLE = ("whatsapp", "call", "sms", "email", "video")
 DONE = {
     "whatsapp": "Sent on WhatsApp.", "sms": "SMS sent.", "email": "Email sent.",
+    "queued": "Sending the email. The timeline shows when it has gone.",
     "video": "Video call placed.", "call": "Call placed.", "walkin": "Visit saved.",
     "outcome": "Call saved.", "stage": "Plan saved.", "age": "Age saved.",
     "consent": "Permission saved.", "reassign": "Student reassigned.",
@@ -13,8 +19,11 @@ DONE = {
 
 def timeline(db, lead, first, after=None):
     """[(day heading, [items])], newest first. Items after ID `after` are new on screen."""
-    days = []
-    for item in channels.timeline(db, lead):
+    days, items = [], channels.timeline(db, lead)
+    mails = {m.interaction_id: m for m in db.scalars(
+        select(MailItem).where(MailItem.interaction_id.in_([i.id for i in items])))}
+    for item in items:
+        real = mails.get(item.id)
         heading = words.long_day(words.to_ist(item.created_at).date())
         if not days or days[-1][0] != heading:
             days.append((heading, []))
@@ -25,19 +34,29 @@ def timeline(db, lead, first, after=None):
             "who": f"noted by {actor}" if item.kind == "visit" and actor
             else f"from {first}" if item.direction == "in" else f"by {actor}",
             "template": item.kind == "template", "body": item.body, "simulated": item.simulated,
-            "unverified": item.channel in channels.WEB,
+            "unverified": item.channel in channels.WEB or (
+                item.channel == "email" and item.direction == "in" and not item.simulated
+                and not (real and real.verified)),
+            "failed": mail.REASONS.get(real.reason, "") if real and real.state == "failed" else "",
             "status": "" if item.status in ("received", "recorded", "delivered") else item.status,
             "fresh": after is not None and item.id > after})
     return days
 
 
-def build(db, protector, lead):
+def version(db, lead_id):
+    """Changes when the timeline does: a new item, or an email that has now gone."""
+    rows = db.execute(select(Interaction.id, Interaction.status)
+                      .where(Interaction.lead_id == lead_id).order_by(Interaction.id)).all()
+    return hashlib.sha256(repr([tuple(r) for r in rows]).encode()).hexdigest()[:12]
+
+
+def build(db, settings, protector, lead):
     phone, email = protector.decrypt(lead.phone_enc), protector.decrypt(lead.email_enc)
     row, today = workflow.details(db, lead.id), clock.today()
     first, age = words.first_name(lead.full_name), workflow.age_now(row)
     blocked = {}
     for name in SENDABLE:
-        adapter = channels.ADAPTERS[name]
+        adapter = channels.adapter_for(settings, name)
         refused = channels.why_not(db, lead, adapter, phone if adapter.address == "phone" else email)
         blocked[name] = refused.text if refused else ""
 
@@ -94,6 +113,7 @@ def build(db, protector, lead):
         "call_label": "Call" if not call or call.direction == "out" else "Incoming call",
         "contact_state": state(contact), "guardian_state": state(guardian), "history": history,
         "window": window, "closing": bool(window) and (window - clock.now()).total_seconds() < 3600,
+        "real_email": settings.email_on, "version": version(db, lead.id),
         "last_id": max((i.id for i in items), default=0),
         "best": "whatsapp" if window else "call",
     }

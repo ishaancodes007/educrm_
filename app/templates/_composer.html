@@ -16,7 +16,7 @@
     {% else %}
     <form method="post" action="/leads/{{ s.id }}/contact"><input type="hidden" name="channel" value="{{ key }}">
       <textarea name="text" id="draft-{{ key }}" aria-label="{{ verb }}" rows="2" maxlength="2000" required placeholder="Write to {{ s.first | scrub }}" hx-preserve>{% if draft[0] == key %}{{ draft[1] }}{% endif %}</textarea>
-      <div class="line"><button class="main">{{ verb }}</button><span class="{{ 'amber' if key == 'whatsapp' and s.closing else 'muted' }}">{% if key == "whatsapp" %}Free-text replies close {{ s.window | when }}.{% else %}Phone numbers and emails are removed before it goes.{% endif %}</span></div>
+      <div class="line"><button class="main">{{ verb }}</button><span class="{{ 'amber' if key == 'whatsapp' and s.closing else 'muted' }}">{% if key == "whatsapp" %}Free-text replies close {{ s.window | when }}.{% else %}{% if key == "email" and s.real_email %}This sends a real email. {% endif %}Phone numbers and emails are removed before it goes.{% endif %}</span></div>
     </form>
     {% endif %}
   </div>
