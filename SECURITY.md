@@ -20,8 +20,6 @@
 | Contacting someone who said no, or a minor | STOP in English, Hinglish or Hindi blocks every channel. Under-18s wait for guardian consent. |
 | Forged forms, injected scripts | Same-origin check on every change, strict content policy, no outside files. |
 
-**The judges' evaluation copy** (`docs/LIVE.md`) holds made-up data only, and a code and a signed cookie stand in for the certificate and network check.
-
 ## What we cannot stop
 
 - **Photographs and memory.** The code shows who took a photo, not that one was taken, and it can be cropped out.
@@ -33,7 +31,7 @@
 
 ## Gaps to close before real use
 
-- No second factor at sign-in.
+- No second factor at sign-in. The judges' online copy, made-up data only, uses a code in place of the certificate and network check.
 - Any staff account works on any registered computer, and its key can be copied by someone with full control of it.
 - Expired or foreign certificates are refused by Caddy, so they are not in our log.
 - Keys and the mail password are in a file, not a key vault. No independent security test has been done.
