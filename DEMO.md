@@ -6,8 +6,8 @@
 
 1. Load fresh data, because the hourly limits and the story depend on it. Stop the app
    (Ctrl+C), then run the two commands under "For the demo" in `README.md`.
-2. Real email: run `python -m app.mail_setup student 1` again, because fresh data removes
-   it. AI: `python -m app.ai_setup` must say "Saved". Then `python -m app.start`.
+2. Real email: the mailbox and Rohit's test address are kept when fresh data is loaded, so
+   only send one test message. AI: `python -m app.ai_setup` must say "Saved". Then `python -m app.start`.
 3. Window A, normal: sign in at https://localhost:8443 as `counsellor1`. Press **Sum up**
    once and wait: the first answer after a start is the slowest.
 4. Window B, another browser on the same laptop: sign in as `manager`.

@@ -539,5 +539,7 @@ On the owner's Windows laptop (12 GB of memory, gemma4 e2b q4_K_M): the first dr
 over a minute, while the model was loading. The next one took 3 to 4 seconds, as reported
 by the owner. Press **Draft a reply** once before a demo.
 
-**Not done, needs the owner's computer:** its graphics card, a real Gmail account, a real
-browser pop-up, and the five owner's tests in `PLAN.md`.
+**Not done, needs the owner's computer:** its graphics card, a real browser pop-up, and
+the other four owner's tests in `PLAN.md`. Test 2 passed, as reported by the owner: an
+email from Windows through a real Gmail account, answered from a phone, arrived on the
+student's page without the phone number.
