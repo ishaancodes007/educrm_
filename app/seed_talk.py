@@ -9,7 +9,7 @@ QUESTIONS = [
     ("sms", "Missed your call, I was in class. Free after 4.", "Thank you. I will ring at 4:15."),
     ("email", "Please send the fee structure and the last date to apply.",
      "Tuition is ₹2,15,000 a year. Applications close on 31/01/2027."),
-    ("whatsapp", "This is his father. Can we pay in three instalments?",
+    ("whatsapp", "I am the father. Can we pay in three instalments?",
      "Yes: 40% at admission, then two parts of 30%."),
     ("call", "Asked if the evening batch suits someone with a job.",
      "Evening batch runs 6 to 9 pm, Monday to Friday."),

@@ -277,3 +277,34 @@ keyboard flow, the review queue and revoking a device. A Stage 4 database was op
 - Find, the pipeline and the queue each count towards the hourly list limit. A
   search is logged as a keyed code, never the name typed.
 - The watermark only discourages photographs. It cannot stop them.
+
+## Stage 5, part C: done
+
+- `README.md` with setup and a diagram, `SECURITY.md`, `COSTS.csv` and `DEMO.md`.
+- **Clean run:** a fresh clone with a new virtual environment was set up from
+  `README.md` on Linux, and every step of `DEMO.md` was performed in Chromium with the
+  real limits. The source-code step was checked by script. All 379 tests pass.
+- **Cost:** about Rs 1,804 per counsellor per month including GST, for 10 seats and
+  our own usage estimate. Not in it: number rental, DLT per-message checks and the
+  domain, whose prices we could not find.
+
+### Limits of the cost sheet
+
+- Only the two Amazon prices were read directly. The build machine could not open the
+  other sites, so those prices were read through search results. The WhatsApp prices
+  come from resellers, not from Meta. **Open each link before submitting.**
+- Plivo is priced as an example. That it allows this kind of call between a browser and
+  an Indian mobile was not confirmed.
+
+### Left for the owner
+
+- Run Stage 5 on Windows, record the video, and check the cost links.
+
+### Owner's tests
+
+1. **Today:** log in as `counsellor1`. Rohit Kulkarni is open. Press C, 3, Enter: the
+   call is saved and the next student opens.
+2. **Live message:** keep student 1 open, and send a chat from `00000 00001` on
+   https://localhost:8444. It appears within 5 seconds.
+3. **Blocked page:** open the CRM in a private window and press Cancel. As `manager`,
+   find the same reference number under **Security**.
