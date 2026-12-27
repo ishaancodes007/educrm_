@@ -1,7 +1,7 @@
 # EduCRM
 
 **A CRM for admission counsellors. They call, message and follow up with students
-without ever seeing a full phone number or email address.**
+while every phone number and email address stays masked.**
 
 A CRM is the shared record of every student who has enquired: who they are, what was
 said, who looks after them and what happens next. EduCRM keeps that record inside the
@@ -30,14 +30,14 @@ Built for the TAWG Creatology problem statement, NOVA '26 AI Hackathon, IIM Bang
 - **The law is changing.** The main duties of the Digital Personal Data Protection Act
   apply from 13 May 2027.
 
-A counsellor needs to *reach* a student, not to *hold* the number. EduCRM separates the two.
+EduCRM lets a counsellor reach any student while the number stays on the office server.
 
 ## What the brief asked for
 
 | The brief | In EduCRM |
 |---|---|
 | Only registered office devices on the office network | Device certificate and network address checked on every request, before sign-in |
-| Contacts stay masked | Masked on the server, so the full number is not in the page at all |
+| Contacts stay masked | Masked on the server, so the page itself holds only two digits |
 | Bulk export is blocked | No export exists. 30 students and 8 list pages per person per hour |
 | Every view is logged | A log that shows if any entry was changed later |
 | Seven channels, one timeline, one gateway | Calls, WhatsApp, SMS, email, web chat, video and walk-ins. [Some are simulated](#what-is-real-and-what-is-simulated) |
@@ -57,12 +57,12 @@ revoked by the manager and refused from the next click.
 
 ![A computer without a certificate is refused, and the attempt is logged](docs/images/refused.png)
 
-**The number is never sent to the browser.** The page shows two digits. To call or write,
+**The full number stays on the server.** The page holds two digits. To call or write,
 the counsellor picks the student, and the server looks up the number. Numbers
 and emails typed into messages are removed too.
 
 **Copying the list is stopped early.** There is no export. Each person can open 30 students
-and 8 list pages an hour. The manager sees who opens many students but works on few.
+and 8 list pages an hour. The manager sees who opens many students and works on few.
 
 **A photo can be traced.** No software stops a phone camera. So every student page and list
 carries a faint code. The manager types it in and sees who had that screen open, on which
@@ -81,7 +81,7 @@ changing an old entry breaks the chain and shows.
 ```
 
 It plays a dishonest insider: thirteen attacks on a temporary copy with 300 made-up students.
-It needs only the `venv` and `pip install` commands from [Run it](#run-it), not certificates or Caddy. The end of its output:
+It needs only the `venv` and `pip install` commands from [Run it](#run-it). The end of its output:
 
 ```text
   6. Copy the whole list as the manager        stopped after 8 of 12 pages
@@ -100,7 +100,7 @@ Everything a student sends or receives goes through one gateway and lands on one
 as in the first picture.
 
 - **Matching.** A message joins a student only if exactly one student has that number or
-  email. Unclear ones wait in a review queue for a team lead, so histories are not mixed up.
+  email. Unclear ones wait in a review queue for a team lead, which keeps histories separate.
 - **WhatsApp rules.** Free replies are allowed for 24 hours after the student's last message.
   After that, only approved wording. The page shows the time left.
 - **Real email, both ways.** With a mailbox connected, the counsellor writes from EduCRM and the
@@ -129,8 +129,8 @@ and Enter for the next student.
 
 **Needs attention** names up to five students and says why, in words: waiting 33 hours for a
 reply, asked about fees and got no answer, said they would apply and has not, may be asking us
-to stop. These are fixed rules, not a score. We have no real admission results to train a
-prediction on, so we do not show one.
+to stop. These are fixed rules, and each reason is one a counsellor can check. A predictive
+score would need real admission results, which a working office would have to supply.
 
 **AI on the office computer** (optional). Two buttons on a student's page:
 
@@ -138,11 +138,11 @@ prediction on, so we do not show one.
   to the message it came from.
 - **Draft a reply** in the student's language: English, Hindi, Marathi or Hinglish.
 
-The model runs on the same computer through [Ollama](https://ollama.com), so student messages are
-not sent to an AI company. It sees one student's messages, without numbers or surname. It is told
+The model runs on the same computer through [Ollama](https://ollama.com), so student messages
+stay in the office. It sees one student's messages, without numbers or surname. It is told
 to use only the course sheet that the manager keeps. Code throws away a draft with an amount,
 percentage or date found neither on that sheet nor in the student's message, or with a discount
-that is not on the sheet. **The AI can still be wrong, so it never sends.** A counsellor
+that is not on the sheet. **The AI can still be wrong, so sending is left to people.** A counsellor
 reads, edits and sends.
 
 **Automatic messages** thank a new student, follow up a missed call, and remind about a visit or a
@@ -159,7 +159,7 @@ limit of one a day.
 | Team lead | The team's students, late ones first | Reassign, sort unclear messages, approve discounts |
 | Manager | All students, still masked | Manage staff and computers, trace photos, read the log, edit courses |
 
-These limits are enforced on the server for every request, not only hidden on the screen.
+The server enforces these limits on every request.
 
 ![The manager's overview: where students stop, where they come from, what needs attention](docs/images/overview.png)
 
@@ -170,9 +170,9 @@ The figures are from the made-up demo data.
 ## 6. Consent, minors and promises
 
 - **Consent** is stored with when and how it was given, and can be withdrawn.
-- **Under-18s** cannot be contacted until a guardian's consent is recorded.
+- **Under-18s** can be contacted once a guardian's consent is recorded.
 - **Promises** go on the student's record. A discount or fee waiver counts only after a team lead or the
-  manager approves it, and nobody approves their own.
+  manager approves it, and a second person must do the approving.
 
 ## How it works
 
@@ -200,7 +200,7 @@ flowchart LR
   ai -- "draft, checked in code" --> crm
   crm -- "course sheet file" --> public
   crm -- "student ID" --> channels
-  channels -. "number would go to the provider, never to the browser" .-> student
+  channels -. "number goes only to the channel provider" .-> student
 ```
 
 1. **Caddy**, a small web server at the door, checks the computer's certificate.
@@ -215,7 +215,7 @@ flowchart LR
 | Pages | Jinja2, HTMX | Pages are built on the server, so masking happens there |
 | Database | SQLite, SQLAlchemy | One file for one office. PostgreSQL is the step up |
 | Door | Caddy with our own certificates | Checks computers before the application |
-| Passwords and contacts | Argon2, Fernet | Passwords cannot be reversed. Contacts are encrypted |
+| Passwords and contacts | Argon2, Fernet | Passwords are stored as one-way hashes. Contacts are encrypted |
 | AI | A small model through Ollama | Runs inside the office, with no charge per use |
 
 The main code: `app/gate.py` (door), `app/access.py` (who sees whom), `app/channels.py` (gateway),
@@ -238,8 +238,8 @@ and conversations are made up. Phones start with 00000, which no Indian number d
 ## Cost
 
 **₹2,574 per counsellor per month with the AI server, ₹1,804 without it**, including 18% GST, for 10
-counsellors. Calls are the largest part. These are commercial prices, not free trials. Every price
-has a source in [COSTS.csv](COSTS.csv), which also lists what is not included. The manager's
+counsellors. Calls are the largest part. These are commercial prices. Every price
+has a source in [COSTS.csv](COSTS.csv), which also lists what was left out. The manager's
 calculator works it out for other numbers.
 
 ![The cost calculator](docs/images/costs.png)
@@ -289,7 +289,7 @@ Demo logins: `counsellor1` to `counsellor6`, `lead1`, `lead2` and `manager`, all
 [docs/SETUP.md](docs/SETUP.md) covers macOS and Linux, real email, the AI model, your own staff, lost
 passwords and upgrading.
 
-**Tests:** `python -m pytest` runs 635 automated checks. 8 are skipped where Caddy is not installed.
+**Tests:** `python -m pytest` runs 659 automated checks. 8 are skipped where Caddy is not installed.
 
 ## Known limits
 
