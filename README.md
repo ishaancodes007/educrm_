@@ -13,7 +13,12 @@ phone number or email. **Watch me try to take a student's number out of this off
 
 - **Leaks lead back to someone:** every student page and list carries a code. Type it in
   from a photo to see who had that screen open, where and when.
-- **It notices promises:** a student writes "call me on Saturday", and one click plans it.
+- **It says who needs attention, and why:** waiting for a reply, about to say STOP, applied
+  and gone quiet. Plain rules, no scores.
+- **AI that stays in the office:** it sums up a conversation and drafts a reply in the
+  student's language, on this computer. A draft with a fee or discount that is not on the
+  course sheet is thrown away. A person sends every message.
+- **Promises are on record:** a discount counts only after a team lead approves it.
 
 ## Try to break in
 
@@ -21,7 +26,7 @@ phone number or email. **Watch me try to take a student's number out of this off
 .venv\Scripts\python -m app.break_in
 ```
 
-This plays a dishonest insider: eleven thefts, run against the real application code on a
+This plays a dishonest insider: thirteen attacks, run against the real application code on a
 temporary copy with 300 synthetic students. It then searches everything the application
 sent for a full number or email. It needs only the `pip install` step below: no
 certificate, no Caddy, no setup.
@@ -44,7 +49,8 @@ flowchart LR
     crm["CRM<br/>roles, limits, masking"]
     public["Public site<br/>can only insert"]
     db[("SQLite<br/>encrypted contacts,<br/>chained audit log")]
-    channels["Channel gateway<br/>simulated"]
+    ai["AI model on this computer<br/>optional, no tools"]
+    channels["Channel gateway<br/>real email, others simulated"]
   end
   student -- "enquiry or chat, in only" --> caddy
   caddy --> public
@@ -53,14 +59,17 @@ flowchart LR
   caddy --> gate --> crm
   crm -- "masked pages only" --> pc
   crm <--> db
+  crm -- "one student's cleaned text" --> ai
+  ai -- "draft, checked in code" --> crm
+  crm -- "course sheet file" --> public
   crm -- "student ID" --> channels
   channels -. "number would go to the provider, never to the browser" .-> student
 ```
 
 ## What is simulated
 
-Calls, WhatsApp, SMS, email and video: nothing leaves the computer, and each item says
-"simulated". So is checking that a guardian is really the guardian. The web form, web
+Calls, WhatsApp, SMS and video: nothing leaves the computer, and each item says
+"simulated". Email is simulated too until you set up a mailbox (see Real email). So is checking that a guardian is really the guardian. The web form, web
 chat and walk-ins are real. A real provider replaces one method, `Adapter.deliver`.
 
 ## Known limits
@@ -192,6 +201,30 @@ The first asks for the new address and its app password, and tries them. The sec
 student 1 (Rohit) your own address. Real email goes **only** to addresses on that list
 (`EMAIL_ALLOWLIST` in `.env`), never to the made-up students. Start the app again. New
 mail is read every 20 seconds. `python -m app.mail_setup off` goes back to simulated.
+
+## AI drafts
+
+Without this, the two AI buttons are not shown and everything else works. Install
+[Ollama](https://ollama.com/download), stop the app, then:
+
+```powershell
+.venv\Scripts\python -m app.ai_setup
+```
+
+It checks for 7 GB of memory or more, names the model and tells you the one command that
+downloads it (about 5 GB). Run it again after the download to save the choice, then
+start the app. The student page now has **Sum up** and **Draft a reply**. The facts come
+from the **Course sheet**, which the manager edits. `python -m app.ai_setup off` hides
+the buttons again.
+
+## Automatic messages, attention and promises
+
+- A thank-you to new students and a follow-up after silence go out by themselves. The
+  manager switches each rule on or off under **Automatic messages**. Nothing goes to
+  somebody who said STOP or an under-18 without consent. Follow-ups go in office hours only.
+- The attention list uses the rules in `app/attention.py`, and shows the reason each time.
+- **Promises** on the student page: a discount or fee waiver waits for a team lead.
+- **Cost of a seat** on the manager's page works out the cost for your own numbers.
 
 ## Locked out
 

@@ -6,6 +6,7 @@ choice in .env. `python -m app.ai_setup off` hides the AI buttons.
 import ctypes
 import os
 import sys
+from dataclasses import replace
 
 import httpx
 
@@ -13,8 +14,9 @@ from .ai import check_settings
 from .config import load_settings
 from .mail_setup import save
 
-# (memory in GB, model, download in GB), from Ollama's library in December 2026
-CHOICES = [(15, "gemma4:e2b", 7.2), (7, "qwen3.5:4b", 3.4), (0, "qwen3.5:2b", 2.7)]
+# Tried against qwen3.5:4b in December 2026: this one was faster, and it did not
+# invent facts about the student. STATUS.md has the results.
+MODEL, SIZE, LEAST = "gemma4:e2b-it-q4_K_M", 4.6, 7  # download and memory in GB
 
 
 def memory_gb() -> float:
@@ -29,8 +31,8 @@ def memory_gb() -> float:
     return status.total / 2**30
 
 
-def choose(gb: float) -> tuple[str, float]:
-    return next((model, size) for least, model, size in CHOICES if gb >= least)
+def choose(gb: float) -> str:
+    return MODEL if gb >= LEAST else ""
 
 
 def main(argv=None) -> int:
@@ -40,10 +42,13 @@ def main(argv=None) -> int:
         print("The AI buttons are hidden. Restart EduCRM.")
         return 0
     gb = memory_gb()
-    model, size = (args[0], None) if args else choose(gb)
+    model = args[0] if args else choose(gb)
+    if not model:
+        print(f"This computer has {gb:.0f} GB of memory. The AI model needs {LEAST} or more. "
+              "EduCRM works without it.")
+        return 1
     print(f"This computer has {gb:.0f} GB of memory. Model: {model}"
-          + (f", a download of about {size} GB." if size else "."))
-    from dataclasses import replace
+          + (f", a download of about {SIZE} GB." if model == MODEL else "."))
     check_settings(replace(settings, ai_model=model))
     try:
         reply = httpx.get(f"{settings.ai_url}/api/tags", trust_env=False, timeout=5)

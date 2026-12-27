@@ -40,6 +40,11 @@ _PROMISE = re.compile(
     r"\b(?:guarantee[ds]?|(?:full|complete|total|100%) (?:fee )?(?:waiver|scholarship|discount)"
     r"|(?:free|confirmed) (?:admission|seat|hostel)|no (?:admission |tuition )?fees?"
     r"|(?:seat|admission) is confirmed|waive[ds]?)\b|गारंटी|फीस माफ|मुफ्त", re.I)
+# "You get 25%": the rule may be stated, but only a person decides who it applies to.
+_GRANT = re.compile(
+    r"\byou(?:'re| are| get| have| qualify| can (?:get|have|avail)| (?:wi|')ll (?:get|have|receive)| would get)\b"
+    r"|\baapke paas\b|\baapko\b.*\bmil|आपके पास|आपको.*मिल|(?:तुम्हाला|आपल्याला).*मिळ", re.I | re.S)
+_LINK = re.compile(r"https?:|www\.|\b[\w-]+\.(?:com|in|org|net|edu|co|io)\b", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?।\n])\s+")
 
 
@@ -84,7 +89,8 @@ def problem(draft: str, facts: str, student: str) -> str | None:
     text = plain(draft)
     if _WORDED.search(text):
         return "figure_in_words"
-    if re.search(r"https?:|www\.|\b[\w-]+\.(?:com|in|org|net|edu|co|io)\b", text, re.I):
+    # B.Com looks like a web address, so names that are on the sheet are allowed.
+    if any(m.group().lower() not in facts.lower() for m in _LINK.finditer(text)):
         return "link"
     if any(m.group().lower() not in facts.lower() for m in _PROMISE.finditer(text)):
         return "offer_not_on_sheet"
@@ -93,6 +99,8 @@ def problem(draft: str, facts: str, student: str) -> str | None:
         offer = OFFER.search(sentence)
         if offer and not OFFER.search(facts):
             return "offer_not_on_sheet"
+        if offer and _GRANT.search(sentence):
+            return "offer_to_student"
         allowed = on_sheet if offer else on_sheet | said
         for figure in figures(sentence):
             # The bare year of a date on the sheet is fine: "31 January 2027".

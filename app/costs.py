@@ -126,7 +126,8 @@ def table() -> list[list]:
     assumed("WhatsApp", "since 1 Oct 2026 Meta also charges for replies inside the 24-hour window",
             "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/non-template-messages",
             "read through a search result")
-    assumed("AI model", "it runs on the server without a graphics card. Speed on this server is not measured. "
+    assumed("AI model", "it runs without a graphics card. We measured 3 to 9 seconds an answer on another "
+                        "computer with 4 cores and 15 GB, not on this server. "
                         "In one office it can run on the office computer instead, at no monthly cost")
     return out
 
