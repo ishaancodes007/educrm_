@@ -207,21 +207,27 @@ details .fields { margin-top: 12px; gap: 12px; }
 .marked { position: relative; isolation: isolate; }
 .mark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 
-/* ---- sign in ---- */
-.entry { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: calc(100vh - 48px); }
-.promise { padding: 48px 64px; background: var(--sheet); border-right: 2px solid var(--red); align-content: center; }
-.promise .number { font-size: 88px; line-height: 96px; font-weight: 600; font-stretch: 88%; white-space: nowrap; }
-.promise h1 { margin: 12px 0 8px; }
-.promise .rows { margin-top: 24px; max-width: 620px; border-top: 1px solid var(--rule); }
-.promise .row > .margin { padding-left: 0; }
-.signin { padding: 48px 40px; align-content: center; }
+/* ---- sign in: the one page with a green field, so it reads as the front door ---- */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); min-height: calc(100vh - 48px); }
+.about { padding: 32px clamp(24px, 5vw, 72px); background: var(--green); color: var(--sheet); align-content: center; }
+.about h1 { max-width: 15em; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.1; text-wrap: balance; }
+.about > p { max-width: 34em; margin: 12px 0 24px; font-size: 17px; line-height: 25px; }
+.about figure { max-width: 620px; margin: 0; }
+.about figcaption { margin-top: 10px; font-size: 14px; }
+.sample { background: var(--sheet); color: var(--ink); }
+.sample .who { display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+.sample .who strong { display: block; font-size: 20px; line-height: 26px; }
+.sample .hidden-number { text-align: right; }
+.sample .row:last-child { border-bottom: 0; }
+.sample mark { background: var(--green-tint); color: var(--ink); }
+.signin { padding: 32px clamp(20px, 3vw, 40px); background: var(--sheet); align-content: center; }
+.signin h2 { font-size: 26px; line-height: 32px; }
 .signin .fields { margin: 20px 0; }
 .signin .bar { margin-top: 16px; }
-@media (max-width: 1100px) {
+@media (max-width: 1100px) { .entry { min-height: calc(100vh - 37px); } }
+@media (max-width: 700px) {
   .entry { grid-template-columns: 1fr; min-height: 0; }
-  .promise { order: 2; padding: 24px; border-right: 0; border-top: 2px solid var(--red); }
-  .promise .number { font-size: 48px; line-height: 56px; }
-  .signin { padding: 24px; }
+  .signin { order: -1; }
 }
 
 form.line[action='/devices/trace'] { margin: 12px 0; }

@@ -93,8 +93,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
     def login_page(request, status=200, error=None):
-        return page(request, "login.html", status, error=error,
-                    views=settings.view_limit_per_hour, lists=settings.list_pages_per_hour)
+        return page(request, "login.html", status, error=error)
 
     def page(request, name, status=200, **context):
         event = getattr(request.state, "mark", None)

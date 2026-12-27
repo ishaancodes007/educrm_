@@ -335,7 +335,8 @@ synthetic: `SECURITY.md` lists what is missing before real use.
 
 Asked for by the owner. Not in `PLAN.md`.
 
-- **Sign-in page** that shows the idea: the masked number, and the three protections.
+- **Sign-in page** that says what EduCRM is and shows an example record. Its large green
+  area is a deliberate exception to "green for actions".
 - **Trace a photo** (Security page): each student page and list shows the number of its
   audit event as a short code with a keyed check. The manager types it in and sees who,
   which computer, when. Replaces the plain watermark. Traces are logged.
