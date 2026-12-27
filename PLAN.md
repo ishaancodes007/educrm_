@@ -102,16 +102,62 @@ one timeline; type a phone number into a message and see it blanked.
 6. Record consent (what, when, how) and withdrawal.
 7. Tests for permissions, allocation and the consent block.
 
-## Stage 5: polish and submission
+## Stage 5: fixes, polish and submission
 
-1. Consistent, fast UI. Most tasks in two clicks. Usable at laptop width.
-2. `README.md` with setup and a Mermaid architecture diagram.
-3. `SECURITY.md`, one page: threats, controls and what we cannot stop (screen
-   photographs, memory, slow copying within limits, a malicious admin with
-   server access).
-4. `COSTS.csv`: rupees per counsellor seat per month at commercial prices, not
+Target: pushed by Sunday 17:00. Commit and push after part A, then after part B,
+then after part C, so that a late failure loses little.
+
+### A. Fixes found in review (do these first)
+
+1. Opt-out misses ordinary wording. "Please stop", "stop messaging me",
+   "unsubscribe me" and "band karo" are ignored today, and contact stays open.
+   Honour clear requests in English and common Hinglish. Do not opt out
+   "I will stop by tomorrow" or "when do applications stop?". When unsure, flag
+   the lead for the counsellor on screen and do not opt out silently.
+2. The scrubber destroys useful text. "My marks are 92, 88, 95, 90",
+   "Fees 45,000 / 52,000" and "26/12/2026" all become "[phone removed]". Keep
+   valid dates, amounts written with thousands commas, and separated digits
+   totalling fewer than 10. Still remove unbroken runs of 8 or more, and
+   anything with 10 or more digits that is not a date or an amount. Five or more
+   two-digit marks look like a mobile number: keep removing them, and say so in
+   `STATUS.md`.
+3. Add every example above as a test. All existing masking tests must still
+   pass; if one must change, explain why in `STATUS.md`.
+
+### B. Screens (UI 15 marks, ease of use 15 marks)
+
+It works, but looks like unstyled HTML. Keep Jinja2, HTMX and one local CSS
+file: no framework, no CDN, no new dependency.
+
+1. One design system in CSS variables: one accent colour, neutral greys, clear
+   button levels (primary, secondary, danger), styled inputs, cards, stage
+   badges, visible focus, readable contrast.
+2. Lead page in two columns. Left: the timeline, the main thing on the page,
+   with a message box and channel choice above it. Right: a compact card with
+   stage, next action, masked contact, then age and consent. Call is the primary
+   button. After a call, the outcome buttons appear at the top.
+3. The timeline shows each channel with its own icon or colour, and student and
+   staff items look different. Say "simulated" once per item, in a small badge.
+4. Counsellor home: the due list with a Call button on each row and counts for
+   overdue and today. Calling from there must use the same permission checks and
+   limits as the lead page.
+5. Manager home: summary tiles, then a simple funnel by stage drawn in HTML and
+   CSS, then the team table.
+6. Navigation marks the current page. Put the simulator apart from the real
+   tools, labelled as a demo tool.
+7. Tidy the public form and web chat in the same style.
+8. Screenshot every page at 1280 and 1440 pixels wide, look at them, and fix
+   overlaps, clipped text and misaligned controls.
+
+### C. Submission documents
+
+1. `README.md` with setup and a Mermaid architecture diagram.
+2. `SECURITY.md`, one page: threats, controls and what we cannot stop (screen
+   photographs, memory, slow copying within limits, numbers split across words
+   or messages, a malicious admin with server access).
+3. `COSTS.csv`: rupees per counsellor seat per month at commercial prices, not
    free tiers. State seats, usage and taxes assumed. Give a source link and
    date for every price. Do not invent a price; mark it unknown.
-5. `DEMO.md`: a three-minute script: refused device, masked lead, blocked bulk
-   access, three channels on one timeline, audit verification.
-6. Clean run from a fresh clone, with the synthetic seed.
+4. `DEMO.md`: a three-minute script: refused device, masked lead, blocked bulk
+   access, three channels on one timeline, opt-out, audit verification.
+5. Clean run from a fresh clone, with the synthetic seed.
