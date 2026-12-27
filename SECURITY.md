@@ -13,7 +13,7 @@
 | Opening other people's students | Every query is limited by role on the server. Refusals do not say if the record exists. |
 | Typing a number into a message | Numbers and emails are removed before a message is stored, sent or shown. |
 | A stolen database file | Phone and email encrypted, matching by keyed hash, passwords in Argon2, key kept outside. Names, courses and messages are **not** encrypted. |
-| Shared or leaked staff passwords | The manager adds people and sets roles. One-time passwords must be changed. Switching off an account signs it out. |
+| Guessed, shared or leaked staff passwords | 5 wrong tries refuse the username for 15 minutes, 15 refuse the computer. One-time passwords must be changed. Switching off an account signs it out. |
 | Hiding what was done | The audit log holds IDs only, refuses edits and is hash-chained with a key. `python -m app.verify_audit` finds changes. |
 | Reading data through the public site | A separate process whose database connection can only insert. |
 | Contacting someone who said no, or a minor | STOP in English, Hinglish or Hindi blocks every channel. Under-18s wait for guardian consent. |
@@ -29,7 +29,7 @@
 
 ## Gaps to close before real use
 
-- No lockout after wrong passwords (failures are logged) and no second factor.
+- No second factor at sign-in.
 - Any staff account works on any registered computer, and its key can be copied by someone with full control of it.
 - Expired or foreign certificates are refused by Caddy, so they are not in our log.
 - Keys are in a file, not a key vault, with no routine for changing them.

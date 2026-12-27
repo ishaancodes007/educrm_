@@ -35,6 +35,15 @@ class StaffState(Base):
     must_change: Mapped[bool]
 
 
+class LoginGuard(Base):
+    """Wrong passwords for one username (as a keyed hash) or one computer."""
+    __tablename__ = "login_guards"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    failures: Mapped[int]
+    last_at: Mapped[datetime]
+    locked_until: Mapped[datetime | None]
+
+
 class Lead(Base):
     __tablename__ = "leads"
     id: Mapped[int] = mapped_column(primary_key=True)

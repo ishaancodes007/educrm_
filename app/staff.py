@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from . import audit, security, workflow
+from . import audit, lockout, security, workflow
 from .models import ROLES, Lead, StaffState, Team, User, UserSession
 from .scrub import scrub
 from .workflow import Refused
@@ -73,6 +73,7 @@ def reset_password(db: Session, settings, user: User, actor_id) -> str:
     password = secrets.token_urlsafe(12)
     user.password_hash = security.hash_password(password)
     state_of(db, user).must_change = True
+    lockout.clear_name(db, settings, user.username)
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     audit.append(db, settings.audit_key, "staff.password_reset", actor_id=actor_id,
                  detail=f"user={user.id}")
@@ -112,10 +113,12 @@ def add(app: FastAPI, crm) -> None:
         people = [(p, state_of(db, p), open_leads.get(p.id, 0))
                   for p in db.scalars(select(User).order_by(User.id))]
         people.sort(key=lambda row: not row[1].active)
+        locked = lockout.locks(db, settings, people=[p for p, *_rest in people])[0]
         teams = list(db.scalars(select(Team.name).order_by(Team.name)))
         context = {"error": None, "issued": None, "done": "", "typed": {}} | extra
         db.commit()
         return crm.page(request, "staff.html", status, user=user, people=people, teams=teams,
+                        locked=locked,
                         roles=ROLE_NAMES, **context)
 
     @app.get("/staff")
@@ -157,6 +160,10 @@ def add(app: FastAPI, crm) -> None:
             if action == "reset" and active:
                 password = reset_password(db, settings, person, user.id)
                 return staff_page(request, user, db, issued=(person, password))
+            if action == "lift_lock":
+                lockout.clear_name(db, settings, person.username)
+                crm.record(db, "login.lock_lifted", actor_id=user.id, detail=f"user={person.id}")
+                return staff_page(request, user, db, done=f"{person.full_name} can sign in again.")
             if action == "off" and active:
                 moved = switch_off(db, settings, person, user)
                 done = f"{person.full_name} can no longer sign in."
@@ -190,9 +197,13 @@ def add(app: FastAPI, crm) -> None:
     def password_change(request: Request, current: str = Form("", max_length=200),
                         new: str = Form("", max_length=200), again: str = Form("", max_length=200),
                         user: User = Depends(crm.current_user), db: Session = Depends(crm.get_db)):
-        error = None
-        if not security.check_password(user, current):
+        error, device_id = None, request.state.device_id
+        right = security.check_password(user, current)
+        if lockout.locked_until(db, settings, user.username, device_id):
+            error = f"Too many wrong passwords. Try again in {settings.login_lock_minutes} minutes."
+        elif not right:
             crm.record(db, "login.failed", actor_id=user.id)
+            lockout.failed(db, settings, user.username, device_id, user)
             error = "The current password is wrong."
         elif new != again:
             error = "The two new passwords are different."

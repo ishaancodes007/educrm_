@@ -20,6 +20,9 @@ class Settings:
     session_idle_minutes: int = 15
     session_max_hours: int = 8
     list_pages_per_hour: int = 8
+    login_tries: int = 5  # wrong passwords before a username is refused
+    login_tries_device: int = 15  # and before a computer is
+    login_lock_minutes: int = 15
     proxy_secret: str = ""  # empty means every request is refused
     allowed_ips: str = "127.0.0.1,::1"
     https_port: int = 8443
@@ -46,6 +49,9 @@ def load_settings() -> Settings:
         session_idle_minutes=int(os.getenv("SESSION_IDLE_MINUTES", "15")),
         session_max_hours=int(os.getenv("SESSION_MAX_HOURS", "8")),
         list_pages_per_hour=int(os.getenv("LIST_PAGES_PER_HOUR", "8")),
+        login_tries=int(os.getenv("LOGIN_TRIES", "5")),
+        login_tries_device=int(os.getenv("LOGIN_TRIES_DEVICE", "15")),
+        login_lock_minutes=int(os.getenv("LOGIN_LOCK_MINUTES", "15")),
         proxy_secret=os.environ["PROXY_SECRET"],
         allowed_ips=os.getenv("ALLOWED_IPS", "127.0.0.1,::1"),
         https_port=int(os.getenv("HTTPS_PORT", "8443")),

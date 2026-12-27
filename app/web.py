@@ -16,8 +16,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               security, staff,
-               student_page, today, trace, watch, words, workflow, workflow_routes)
+               lockout, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
 from .models import AuditEvent, Base, Device, Interaction, Lead, LeadDetail, User
@@ -42,6 +41,7 @@ HEADERS = {
 # What the security page says about each kind of refused or failed attempt.
 DENIED = {
     "gate.refused": "Computer blocked at the door", "login.failed": "Sign-in failed",
+    "login.locked": "Sign-in locked", "login.refused": "Sign-in refused while locked",
     "lead.refused": "Student record refused", "list.refused": "Student list refused",
     "audit.refused": "Audit log refused", "devices.refused": "Security page refused",
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
@@ -50,7 +50,7 @@ DENIED = {
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
     "no_certificate": "No device certificate", "unknown_device": "Device not registered",
-    "revoked_device": "Device revoked", "rate_limit": "Hourly limit reached",
+    "revoked_device": "Device revoked", "rate_limit": "Hourly limit reached", "username": "Too many wrong passwords",
     "not_permitted": "Not allowed for this person", "not_found": "No such record",
     "opted_out": "The student has opted out", "guardian_consent": "Under 18, no guardian consent",
     "outside_24h": "WhatsApp window closed",
@@ -191,11 +191,25 @@ def create_app(settings: Settings) -> FastAPI:
     def login(request: Request, username: str = Form("", max_length=100),
               password: str = Form("", max_length=200), db: Session = Depends(get_db)):
         user = db.scalar(select(User).where(User.username == username.strip().lower()))
-        if not security.check_password(user, password) or security.switched_off(db, user.id):
+        device_id = request.state.device_id
+        until = lockout.locked_until(db, settings, username, device_id)
+        # Checked even while locked, so that every answer takes about as long.
+        right = security.check_password(user, password)
+        if until:
+            record(db, "login.refused", actor_id=user.id if user else None)
+        elif not right or security.switched_off(db, user.id):
             # The typed username is not logged: it could be a phone or email.
             record(db, "login.failed", actor_id=user.id if user else None)
+            lockout.failed(db, settings, username, device_id, user)
+            until = lockout.locked_until(db, settings, username, device_id)
+        if until:
+            db.commit()
+            return login_page(request, 429, "Too many wrong passwords. Try again after "
+                              f"{words.at(until + timedelta(minutes=1))}, or ask your manager.")
+        if not right or security.switched_off(db, user.id):
             db.commit()
             return login_page(request, 401, "Wrong username or password.")
+        lockout.clear_name(db, settings, username)
         security.end_session(db, request.cookies.get(security.COOKIE))
         token = security.start_session(db, user)
         record(db, "login.success", actor_id=user.id)
@@ -391,6 +405,16 @@ def create_app(settings: Settings) -> FastAPI:
                detail=f"event={event.id}")
         return security_page(request, user, db, traced=trace.describe(db, event))
 
+    @app.post("/devices/{device_id}/lift-lock")
+    def lift_device_lock(request: Request, device_id: int = PathParam(ge=1, le=MAX_ID),
+                      user: User = Depends(current_user), db: Session = Depends(get_db)):
+        if user.role != "manager":
+            return not_manager(request, user, db)
+        lockout.clear_device(db, device_id)
+        record(db, "login.lock_lifted", actor_id=user.id, detail=f"device={device_id}")
+        db.commit()
+        return RedirectResponse("/devices", status_code=303)
+
     def security_page(request, user, db, status=200, traced=None, trace_error=None):
         rows = db.scalars(select(Device).order_by(Device.id)).all()
         denied = [{
@@ -401,10 +425,10 @@ def create_app(settings: Settings) -> FastAPI:
                 select(AuditEvent, User.full_name).outerjoin(User, User.id == AuditEvent.actor_id)
                 .where(AuditEvent.action.in_(DENIED)).order_by(AuditEvent.id.desc()).limit(12))]
         ok, _count, _head, chain = audit.verify(db, settings.audit_key)
-        unusual = watch.unusual(db)
+        unusual, locked = watch.unusual(db), lockout.locks(db, settings, devices=rows)[1]
         db.commit()
         return page(request, "security.html", status, user=user, devices=rows, denied=denied, ok=ok, chain=chain,
-                    current=request.state.device_id, unusual=unusual, traced=traced,
+                    current=request.state.device_id, unusual=unusual, traced=traced, locked=locked,
                     trace_error=trace_error)
 
     @app.post("/devices/{device_id}/revoke")

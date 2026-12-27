@@ -176,6 +176,17 @@ system's or browser's certificate manager.
 - `ALLOWED_IPS` in `.env` lists who may connect. Restart after a change.
 - New Wi-Fi address: run `python -m app.certs init` again and restart.
 
+## Locked out
+
+After 5 wrong passwords a username is refused for 15 minutes; after 15, the computer is.
+The manager lifts a lock under **Staff** or **Security**. If the manager is locked out:
+
+```powershell
+.venv\Scripts\python -m app.lockout manager
+```
+
+Add `--new-password` if the password is forgotten too.
+
 ## Checks
 
 - Tests: `python -m pytest` (the end-to-end ones are skipped without Caddy)

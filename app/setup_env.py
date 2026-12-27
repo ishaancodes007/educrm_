@@ -15,7 +15,8 @@ def add_missing(target, values) -> None:
            "LIST_PAGES_PER_HOUR": "8", "HTTPS_PORT": "8443",
            "PUBLIC_PORT": "8444", "PUBLIC_POSTS_PER_HOUR": "10",
            "PUBLIC_POSTS_PER_HOUR_TOTAL": "300", "SIMULATOR": "true",
-           "OFFICE_NAME": "Admissions office", "COURSES": ""}
+           "OFFICE_NAME": "Admissions office", "COURSES": "",
+           "LOGIN_TRIES": "5", "LOGIN_TRIES_DEVICE": "15", "LOGIN_LOCK_MINUTES": "15"}
     added = [f"{name}={value}" for name, value in new.items() if name not in have]
     if added:
         target.write_text(text.rstrip("\n") + "\n" + "\n".join(added) + "\n", encoding="utf-8")

@@ -350,3 +350,19 @@ Asked for by the owner. Not in `PLAN.md`.
 
 Limits: a code can be cropped out of a photo. Pages opened before this update have no
 code. A day is planned, not a time. **Not tested:** Windows.
+
+## Stage 6, part A: sign-in lockout, done
+
+- 5 wrong passwords refuse the username for 15 minutes, 15 refuse the computer
+  (`LOGIN_TRIES`, `LOGIN_TRIES_DEVICE`, `LOGIN_LOCK_MINUTES`). The computer's limit is
+  higher than the username's because several people may share one. A right password
+  resets the username's count, not the computer's.
+- The answer and the time taken are the same for usernames that do not exist. Only a
+  keyed hash of the typed name is kept, and the log says neither what was typed nor
+  whether it exists.
+- Guessing the current password on the change-password page counts too.
+- The manager lifts locks on the Staff and Security pages. `python -m app.lockout manager`
+  works from the server, with `--new-password` for a forgotten one.
+- Known side effect: a colleague can lock someone else's username for 15 minutes on
+  purpose. It is in the log, with the person's name.
+- 440 tests pass on Linux (10 new).

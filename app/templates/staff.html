@@ -23,10 +23,10 @@
       <tbody>
         {% for person, state, open in people %}
         <tr><td>{{ person.full_name }}{% if person.id == user.id %}, you{% endif %}</td><td>{{ person.username }}</td><td>{{ roles[person.role] }}</td><td>{{ person.team.name if person.team else "All teams" }}</td><td class="n">{{ open if person.role == "counsellor" else "" }}</td>
-          <td{% if not state.active %} class="red"{% endif %}>{{ "Switched off" if not state.active else "Not signed in yet" if state.must_change else "Active" }}</td>
+          <td{% if not state.active or person.id in locked %} class="red"{% endif %}>{{ "Locked until " ~ (locked[person.id] | when) if person.id in locked else "Switched off" if not state.active else "Not signed in yet" if state.must_change else "Active" }}</td>
           <td>{% if person.id == user.id %}<a href="/password">Change my password</a>
             {% elif state.active %}
-            <div class="line"><form method="post" action="/staff/{{ person.id }}"><input type="hidden" name="action" value="reset"><button>Reset password</button></form>
+            <div class="line">{% if person.id in locked %}<form method="post" action="/staff/{{ person.id }}"><input type="hidden" name="action" value="lift_lock"><button>Lift the lock</button></form>{% endif %}<form method="post" action="/staff/{{ person.id }}"><input type="hidden" name="action" value="reset"><button>Reset password</button></form>
             <button class="danger" popovertarget="off-{{ person.id }}">Switch off</button></div>
             <div popover id="off-{{ person.id }}" role="dialog" aria-label="Switch off {{ person.full_name }}">
               <h2>Switch off {{ person.full_name }}?</h2>
