@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from . import audit, clock
 from .config import Settings
-from .models import User, UserSession
+from .models import StaffState, User, UserSession
 
 COOKIE = "educrm_session"
 _hasher = PasswordHasher()
@@ -27,6 +27,16 @@ def check_password(user: User | None, password: str) -> bool:
     except (Argon2Error, InvalidHashError):
         return False
     return user is not None
+
+
+def switched_off(db: Session, user_id: int) -> bool:
+    row = db.get(StaffState, user_id)
+    return row is not None and not row.active
+
+
+def must_change_password(db: Session, user_id: int) -> bool:
+    row = db.get(StaffState, user_id)
+    return row is not None and row.must_change
 
 
 def _token_hash(token: str) -> str:
@@ -60,7 +70,7 @@ def session_user(db: Session, settings: Settings, token: str | None,
     now = clock.now()
     idle = now - row.last_seen_at > timedelta(minutes=settings.session_idle_minutes)
     too_old = now - row.created_at > timedelta(hours=settings.session_max_hours)
-    if idle or too_old:
+    if idle or too_old or switched_off(db, row.user_id):
         audit.append(db, settings.audit_key, "session.expired", actor_id=row.user_id)
         db.delete(row)
         return None

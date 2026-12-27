@@ -27,6 +27,14 @@ class User(Base):
     team: Mapped[Team | None] = relationship(lazy="joined")
 
 
+class StaffState(Base):
+    """Whether an account may sign in, and whether its password must be changed."""
+    __tablename__ = "staff_states"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    active: Mapped[bool]
+    must_change: Mapped[bool]
+
+
 class Lead(Base):
     __tablename__ = "leads"
     id: Mapped[int] = mapped_column(primary_key=True)

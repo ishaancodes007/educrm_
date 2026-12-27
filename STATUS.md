@@ -308,3 +308,25 @@ keyboard flow, the review queue and revoking a device. A Stage 4 database was op
    https://localhost:8444. It appears within 5 seconds.
 3. **Blocked page:** open the CRM in a private window and press Cancel. As `manager`,
    find the same reference number under **Security**.
+
+## After Stage 5: own staff accounts
+
+Asked for by the owner. Not in `PLAN.md`.
+
+- **Staff** page for the manager: add people with a role and team, reset a password,
+  switch an account off or on. Every page shows the person's name and role.
+- One-time passwords must be changed before anything else opens. Everyone can change
+  their own password under their name; 12 characters or more.
+- Switching off a counsellor shares their students within the team. It is refused if
+  nobody else is there to take them. Managers cannot switch themselves off.
+- `python -m app.new_office` starts empty with your own manager, after a backup copy.
+- `COURSES` in `.env` replaces the demo course list.
+
+406 tests pass on Linux (27 new). A Chromium run covered a new office, adding staff, the
+first sign-in and a first student. **Not tested:** Windows.
+
+Limits: a role or team cannot be changed later (switch the account off and add a new
+one); there is still no lockout after wrong passwords. Student data is still meant to be
+synthetic: `SECURITY.md` lists what is missing before real use.
+
+**Not built:** real email and WhatsApp. They need the owner's accounts and keys.

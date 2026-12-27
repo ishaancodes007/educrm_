@@ -10,6 +10,7 @@
 | Opening other people's students | Every query is limited by role on the server. A refusal does not say whether the record exists. |
 | A student or colleague typing a number into a message | Numbers and emails are removed before a message is stored, sent or shown. |
 | A stolen database file | Phone and email are encrypted; matching uses keyed hashes; passwords use Argon2. The key is in `.env`, not in the database. Names, courses and messages are **not** encrypted. |
+| Shared or leaked staff passwords | Only the manager adds people and sets roles. One-time passwords must be changed at first use. Resetting or switching off an account signs it out at once. |
 | Hiding what was done | The audit log records IDs only, refuses edits, and is hash-chained with a key. `python -m app.verify_audit` finds changes and gaps. |
 | The public site being used to read data | It is a separate process whose database connection can only insert. It answers everyone the same way. |
 | Contacting someone who said no, or a minor | STOP in plain English, Hinglish or Hindi blocks every channel. Under-18s wait for guardian consent. |

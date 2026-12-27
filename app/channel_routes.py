@@ -5,7 +5,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import access, channels, workflow
-from .config import COURSES
 from .models import Lead, User
 from .protect import mask_email, mask_phone
 from .scrub import scrub
@@ -166,7 +165,7 @@ def add(app: FastAPI, crm) -> None:
     @app.get("/walkin")
     def walkin_form(request: Request, saved: bool = False,
                     user: User = Depends(crm.current_user)):
-        return crm.page(request, "walkin.html", user=user, courses=COURSES, saved=saved)
+        return crm.page(request, "walkin.html", user=user, courses=settings.courses, saved=saved)
 
     @app.post("/walkin")
     def walkin(request: Request, name: str = Form("", max_length=100),
@@ -184,13 +183,13 @@ def add(app: FastAPI, crm) -> None:
             try:
                 channels.receive(db, settings, protector, "walkin", phone=phone, email=email,
                                  text=text, name=name, city=city, age=int(age) if age else None,
-                                 course=course if course in COURSES else "", consent=consent,
+                                 course=course if course in settings.courses else "", consent=consent,
                                  actor_id=user.id)
             except channels.Refused as refused:
                 error = refused.text
         db.commit()
         if error:
-            return crm.page(request, "walkin.html", 400, user=user, courses=COURSES,
+            return crm.page(request, "walkin.html", 400, user=user, courses=settings.courses,
                             error=f"{error} Nothing was saved.")
         # The same answer whoever it matched, as on the public site.
         return RedirectResponse("/walkin?saved=true", status_code=303)

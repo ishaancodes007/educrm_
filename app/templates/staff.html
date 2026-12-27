@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Staff</h1><p class="muted">The role you choose here decides what a person can see.</p></div></div>
+  {% if error %}<p class="bar stop" role="alert"><span class="red">{{ error }}</span> Nothing was changed.</p>{% endif %}
+  {% if done %}<p class="bar" role="status">{{ done }}</p>{% endif %}
+  {% if issued %}<p class="bar" role="status"><span>{{ issued[0].full_name }} signs in as <code>{{ issued[0].username }}</code> with the one-time password <code>{{ issued[1] }}</code>. Tell them in person: it is not shown again, and they choose their own at the first sign-in.</span></p>{% endif %}
+  <section>
+    <h2>Add a person</h2>
+    <form method="post" action="/staff" class="fields">
+      <div class="pair"><label>Full name <input name="full_name" required maxlength="100" autocomplete="off" value="{{ typed.full_name }}"></label>
+      <label>Username, for signing in <input name="username" required maxlength="30" autocomplete="off" autocapitalize="none" value="{{ typed.username }}"></label></div>
+      <div class="pair"><label>Role <select name="role">{% for key, label in roles.items() %}<option value="{{ key }}"{% if key == typed.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Team (not needed for a manager) <input name="team" list="teams" maxlength="50" autocomplete="off" value="{{ typed.team }}"></label></div>
+      <datalist id="teams">{% for name in teams %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      <button class="main">Add person</button>
+    </form>
+  </section>
+  <section>
+    <h2>Everyone</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Team</th><th class="n">Open students</th><th>Account</th><th></th></tr></thead>
+      <tbody>
+        {% for person, state, open in people %}
+        <tr><td>{{ person.full_name }}{% if person.id == user.id %}, you{% endif %}</td><td>{{ person.username }}</td><td>{{ roles[person.role] }}</td><td>{{ person.team.name if person.team else "All teams" }}</td><td class="n">{{ open if person.role == "counsellor" else "" }}</td>
+          <td{% if not state.active %} class="red"{% endif %}>{{ "Switched off" if not state.active else "Not signed in yet" if state.must_change else "Active" }}</td>
+          <td>{% if person.id == user.id %}<a href="/password">Change my password</a>
+            {% elif state.active %}
+            <div class="line"><form method="post" action="/staff/{{ person.id }}"><input type="hidden" name="action" value="reset"><button>Reset password</button></form>
+            <button class="danger" popovertarget="off-{{ person.id }}">Switch off</button></div>
+            <div popover id="off-{{ person.id }}" role="dialog" aria-label="Switch off {{ person.full_name }}">
+              <h2>Switch off {{ person.full_name }}?</h2>
+              <p>They are signed out now.{% if person.role == "counsellor" %} Their students are shared among the other counsellors in {{ person.team.name }}, and do not come back by themselves.{% endif %}</p>
+              <form method="post" action="/staff/{{ person.id }}" class="line"><input type="hidden" name="action" value="off"><button class="danger">Switch off {{ person.full_name | first_name }}</button><button type="button" popovertarget="off-{{ person.id }}" popovertargetaction="hide">Keep account</button></form>
+            </div>
+            {% else %}<form method="post" action="/staff/{{ person.id }}"><input type="hidden" name="action" value="on"><button>Switch on</button></form>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

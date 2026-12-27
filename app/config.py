@@ -28,6 +28,7 @@ class Settings:
     public_posts_per_hour_total: int = 300
     simulator: bool = True
     office_name: str = "Admissions office"
+    courses: tuple = tuple(COURSES)
 
 
 def load_settings() -> Settings:
@@ -53,4 +54,6 @@ def load_settings() -> Settings:
         public_posts_per_hour_total=int(os.getenv("PUBLIC_POSTS_PER_HOUR_TOTAL", "300")),
         simulator=os.getenv("SIMULATOR", "true").lower() == "true",
         office_name=os.getenv("OFFICE_NAME", "Admissions office"),
+        courses=tuple(c.strip()[:80] for c in os.getenv("COURSES", "").split(";") if c.strip())
+        or tuple(COURSES),
     )

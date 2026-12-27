@@ -89,6 +89,24 @@ Remove-Item certs\devices\laptop.p12
 `counsellor1` to `counsellor6`, `lead1`, `lead2` and `manager`. All share the password
 that `app.seed` prints; it is also `DEMO_PASSWORD` in `.env`.
 
+## Use your own staff instead of the demo ones
+
+Stop the app, then:
+
+```powershell
+.venv\Scripts\python -m app.new_office
+```
+
+It copies the old database to a backup file, starts an empty CRM and asks for the
+manager's name, username and password. Registered computers stay registered. The
+manager then adds everyone else under **Staff**, choosing each person's role and team.
+Each person gets a one-time password and must choose their own at the first sign-in.
+
+Add students under **Walk-in**, or let them write through the public site. In `.env`,
+`OFFICE_NAME` sets the name shown to staff and students, and `COURSES` your courses,
+separated by semicolons. Restart after a change. To go back to the demo:
+`python -m app.seed --reset`, which wipes the current data.
+
 ## Run
 
 ```powershell

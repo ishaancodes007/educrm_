@@ -23,11 +23,11 @@
       {{ tab("/pipeline", "Pipeline") }}
       {{ tab("/walkin", "Walk-in") }}
       {% if user.role != "counsellor" %}{{ tab("/review", "Review queue") }}{% endif %}
-      {% if user.role == "manager" %}{{ tab("/devices", "Security") }}{{ tab("/audit", "Audit log") }}{% endif %}
+      {% if user.role == "manager" %}{{ tab("/staff", "Staff") }}{{ tab("/devices", "Security") }}{{ tab("/audit", "Audit log") }}{% endif %}
       {% if simulator %}<a class="demo" href="/simulator"{% if path == "/simulator" %} aria-current="page"{% endif %}>Demo tool: simulator</a>{% endif %}
     </nav>
     <span class="muted narrow">{{ device }}, registered</span>
-    <strong>{{ user.full_name }}</strong>
+    <a class="me" href="/password"><strong>{{ user.full_name }}</strong><span class="muted">{{ {"counsellor": "counsellor", "team_lead": "team lead", "manager": "manager"}[user.role] }}</span></a>
     <form method="post" action="/logout"><button class="plain">Sign out</button></form>
     {% endif %}
   </header>

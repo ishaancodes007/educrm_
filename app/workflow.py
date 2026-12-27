@@ -5,7 +5,7 @@ from sqlalchemy import ColumnElement, Integer, and_, cast, func, select, update
 from sqlalchemy.orm import Session
 
 from . import audit, clock
-from .models import ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, User
+from .models import ConsentRecord, Interaction, Lead, LeadDetail, LeadMerge, StaffState, User
 from .scrub import MAX_TEXT, scrub
 
 STAGES = ("New", "Contacted", "Counselled", "Applied", "Paid", "Enrolled", "Dropped")
@@ -128,20 +128,25 @@ def student_wrote(db: Session, lead_id: int) -> None:
 
 # ---- allocation ----
 
+def working():
+    """Counsellors whose accounts are switched on."""
+    off = select(StaffState.user_id).where(StaffState.active.is_(False))
+    return select(User).where(User.role == "counsellor", User.id.not_in(off))
+
+
 def least_busy(db: Session, team_id: int | None = None) -> User | None:
     """The counsellor with the fewest open leads (lowest ID if equal)."""
     load = (select(Lead.owner_id, func.count().label("n"))
             .where(Lead.stage.in_(OPEN), Lead.id.not_in(select(LeadMerge.lead_id)))
             .group_by(Lead.owner_id).subquery())
-    query = (select(User).outerjoin(load, load.c.owner_id == User.id)
-             .where(User.role == "counsellor")
+    query = (working().outerjoin(load, load.c.owner_id == User.id)
              .order_by(func.coalesce(load.c.n, 0), User.id).limit(1))
     return db.scalar(query.where(User.team_id == team_id) if team_id else query)
 
 
 def counsellors(db: Session, user: User) -> list[User]:
     """Those this team lead or manager may give leads to."""
-    query = select(User).where(User.role == "counsellor").order_by(User.id)
+    query = working().order_by(User.id)
     if user.role == "team_lead":
         query = query.where(User.team_id == user.team_id)
     elif user.role != "manager":

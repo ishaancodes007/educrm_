@@ -24,7 +24,6 @@ from sqlalchemy import event, insert
 from starlette.exceptions import HTTPException
 
 from . import clock
-from .config import COURSES
 from .db import make_engine
 from .gate import IP_HEADER, SECRET_HEADER
 from .models import Base, PublicInbox
@@ -145,7 +144,7 @@ def create_public_app(settings) -> FastAPI:
 
     @app.get("/")
     def home(request: Request):
-        return templates.TemplateResponse(request, "public_home.html", {"courses": COURSES})
+        return templates.TemplateResponse(request, "public_home.html", {"courses": settings.courses})
 
     @app.post("/enquiry")
     def enquiry(request: Request, name: str = Form(max_length=100),
@@ -154,7 +153,7 @@ def create_public_app(settings) -> FastAPI:
                 text: str = Form("", max_length=2000), age: int = Form(ge=10, le=99),
                 consent: Literal["yes"] = Form()):
         return accept(request, "webform", phone, email, name=name, city=city, text=text, age=age,
-                      consent=True, course=course if course in COURSES else "")
+                      consent=True, course=course if course in settings.courses else "")
 
     @app.post("/chat")
     def chat(request: Request, contact: str = Form(max_length=200),

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               security,
+               security, staff,
                student_page, today, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
@@ -46,7 +46,7 @@ DENIED = {
     "lead.refused": "Student record refused", "list.refused": "Student list refused",
     "audit.refused": "Audit log refused", "devices.refused": "Security page refused",
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
-    "workflow.refused": "Change refused",
+    "workflow.refused": "Change refused", "staff.refused": "Staff page refused",
 }
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
@@ -59,7 +59,9 @@ CODES = {
 
 
 class NotLoggedIn(Exception):
-    pass
+    """`go` is the page to send the person to."""
+    def __init__(self, go="/login"):
+        self.go = go
 
 
 def _cross_site(request: Request) -> bool:
@@ -108,6 +110,9 @@ def create_app(settings: Settings) -> FastAPI:
         db.commit()  # also releases the database lock
         if user is None:
             raise NotLoggedIn
+        if request.url.path != "/password" and security.must_change_password(db, user.id):
+            db.commit()
+            raise NotLoggedIn("/password")
         channels.collect_public(db, settings, protector)  # new website messages
         return user
 
@@ -149,10 +154,10 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     @app.exception_handler(NotLoggedIn)
-    def not_logged_in(request: Request, _error):
+    def not_logged_in(request: Request, error: NotLoggedIn):
         if request.headers.get("hx-request"):
-            return Response(status_code=401, headers={"HX-Redirect": "/login"})
-        return RedirectResponse("/login", status_code=303)
+            return Response(status_code=401, headers={"HX-Redirect": error.go})
+        return RedirectResponse(error.go, status_code=303)
 
     @app.exception_handler(RequestValidationError)
     def bad_request(request: Request, _error):
@@ -174,7 +179,7 @@ def create_app(settings: Settings) -> FastAPI:
     def login(request: Request, username: str = Form("", max_length=100),
               password: str = Form("", max_length=200), db: Session = Depends(get_db)):
         user = db.scalar(select(User).where(User.username == username.strip().lower()))
-        if not security.check_password(user, password):
+        if not security.check_password(user, password) or security.switched_off(db, user.id):
             # The typed username is not logged: it could be a phone or email.
             record(db, "login.failed", actor_id=user.id if user else None)
             db.commit()
@@ -400,6 +405,6 @@ def create_app(settings: Settings) -> FastAPI:
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
         polling_user=polling_user, queue=queue_of, list_rows=list_rows)
-    for routes in (home, channel_routes, workflow_routes):
+    for routes in (home, channel_routes, workflow_routes, staff):
         routes.add(app, crm)
     return app
