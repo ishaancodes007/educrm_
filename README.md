@@ -1,12 +1,59 @@
 # EduCRM
 
-CRM for admission counsellors. Synthetic data only. Needs Python 3.10+ and
-[Caddy](https://caddyserver.com/docs/install) 2.8+.
+A CRM for admission counsellors that keeps students' contact details inside the
+office. Counsellors call, message and follow up by student, and never see a full
+phone number or email. **Watch me try to take a student's number out of this office.**
 
+- **Protected:** only registered office computers can open it. Numbers are masked
+  on the server, bulk viewing is refused, and every view is in a tamper-evident log.
+- **One timeline:** calls, WhatsApp, SMS, email, video, web chat, enquiries and
+  walk-ins for each student, in one place.
+- **Next student first:** the most urgent student is already open. C calls, 1 to 5
+  save the outcome, Enter opens the next one.
+
+All people, numbers, fees and conversations in it are **synthetic**. Phones start with
+00000, which no Indian number does, and emails end in the reserved `.example`.
+
+Also here: [SECURITY.md](SECURITY.md), [COSTS.csv](COSTS.csv), [DEMO.md](DEMO.md) and
+[STATUS.md](STATUS.md).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  student["Student's browser"]
+  subgraph office["Inside the office line"]
+    pc["Office computer<br/>with device certificate"]
+    caddy["Caddy<br/>HTTPS and certificate check"]
+    gate["Gate<br/>address and device allowed?"]
+    crm["CRM<br/>roles, limits, masking"]
+    public["Public site<br/>can only insert"]
+    db[("SQLite<br/>encrypted contacts,<br/>chained audit log")]
+    channels["Channel gateway<br/>simulated"]
+  end
+  student -- "enquiry or chat, in only" --> caddy
+  caddy --> public
+  public -- "encrypted drop box" --> db
+  pc -- "certificate and login" --> caddy
+  caddy --> gate --> crm
+  crm -- "masked pages only" --> pc
+  crm <--> db
+  crm -- "student ID" --> channels
+  channels -. "number would go to the provider, never to the browser" .-> student
 ```
-office browser + certificate --> Caddy :8443 --> CRM 127.0.0.1:8000 ----------> SQLite
-student, no certificate -------> Caddy :8444 --> public site 127.0.0.1:8001 --> drop box (insert only)
-```
+
+## What is simulated
+
+Calls, WhatsApp, SMS, email and video: nothing leaves the computer, and each item says
+"simulated". So is checking that a guardian is really the guardian. The web form, web
+chat and walk-ins are real. A real provider replaces one method, `Adapter.deliver`.
+
+## Known limits
+
+Nothing stops a person photographing the screen or remembering what they read. One
+server, SQLite, one office. See [SECURITY.md](SECURITY.md) for the rest.
+
+Needs Python 3.10+ and [Caddy](https://caddyserver.com/docs/install) 2.8+.
 
 ## Set up (Windows PowerShell)
 
@@ -37,6 +84,11 @@ Import-PfxCertificate -FilePath certs\devices\laptop.p12 -CertStoreLocation Cert
 Remove-Item certs\devices\laptop.p12
 ```
 
+## Demo logins
+
+`counsellor1` to `counsellor6`, `lead1`, `lead2` and `manager`. All share the password
+that `app.seed` prints; it is also `DEMO_PASSWORD` in `.env`.
+
 ## Run
 
 ```powershell
@@ -54,10 +106,10 @@ To run them in separate windows: `app.run`, `app.public_run` and `app.gateway`.
 
 ## Channels
 
-- **Simulator** (in the CRM) plays the student: pick a channel and a lead ID.
-- Seeded lead N has the phone `00000` followed by N in five digits: lead 7 is
-  `00000 00007`. Use it in the public web chat to reach that lead's timeline.
-- New people become leads, given to the counsellor with the fewest open leads.
+- **Simulator** (in the CRM) plays the student: pick a channel and a student ID.
+- Seeded student N has the phone `00000` followed by N in five digits: student 7 is
+  `00000 00007`. Use it in the public web chat to reach that student's timeline.
+- New people go to the counsellor with the fewest open students.
 - Team leads and the manager sort unclear messages in the **Review queue**.
 - Set `SIMULATOR=false` in `.env` to remove the simulator.
 
@@ -67,7 +119,7 @@ Copy `.env`, `educrm.db` and the `certs` folder into the new code folder, then
 run the `pip install` and `app.setup_env` steps. The installed certificate and
 the login password keep working, and old leads are upgraded at the first start.
 
-For the demo, load fresh data instead, which includes overdue leads and
+**For the demo,** load fresh data instead, which includes overdue students and
 under-18s. This wipes the database, audit log included, so the laptop is
 registered again:
 
@@ -84,7 +136,7 @@ system's or browser's certificate manager.
 
 ## Devices and network
 
-- Manager, in the app: **Devices** lists and revokes.
+- Manager, in the app: **Security** lists devices, revokes them and shows refused attempts.
 - Command line: `python -m app.devices list`, `revoke ID`, `restore ID`.
 - After `seed --reset`, register an existing certificate again:
   `python -m app.devices register certs/devices/laptop.crt --name laptop --owner manager`

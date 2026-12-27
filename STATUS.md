@@ -271,7 +271,7 @@ keyboard flow, the review queue and revoking a device. A Stage 4 database was op
   message box is below the timeline.
 - Masks use bullets instead of asterisks. The masking tests changed for that symbol
   only; the same two digits are shown as before.
-- Two CSS files, `tokens.css` and `style.css`, and 8 lines of our own JavaScript.
+- Two CSS files, `tokens.css` and `style.css`, and a few lines of our own JavaScript.
 - Next actions have a date, not a time.
 - There is no settings page and no page with a counsellor's own figures.
 - Find, the pipeline and the queue each count towards the hourly list limit. A
