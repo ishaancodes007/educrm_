@@ -20,6 +20,8 @@
 | Contacting someone who said no, or a minor | STOP in English, Hinglish or Hindi blocks every channel. Under-18s wait for guardian consent. |
 | Forged forms, injected scripts | Same-origin check on every change, strict content policy, no outside files. |
 
+**The judges' evaluation copy** (`docs/LIVE.md`) holds made-up data only, and a code and a signed cookie stand in for the certificate and network check.
+
 ## What we cannot stop
 
 - **Photographs and memory.** The code shows who took a photo, not that one was taken, and it can be cropped out.

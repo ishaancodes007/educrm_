@@ -1,0 +1,16 @@
+*
+!app
+!requirements.txt
+**/__pycache__
+# Never in the image, even if the lines above change:
+.env
+.env.*
+certs
+**/*.db
+**/*.db-journal
+**/*.key
+**/*.p12
+.git
+.venv
+tests
+course_sheet.*

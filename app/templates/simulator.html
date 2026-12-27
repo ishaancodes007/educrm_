@@ -11,7 +11,7 @@
       <label>Message, or what was said <textarea name="text" rows="3" maxlength="2000"></textarea></label>
       <button class="main">Simulate message</button>
     </form>
-    <p class="muted">“Please stop” opts the student out, START opts them back in. Web chat is real: use the public site on port {{ public_port }}.</p>
+    <p class="muted">“Please stop” opts the student out, START opts them back in. Web chat is real: use the {% if public_port %}public site on port {{ public_port }}{% else %}<a href="/ask/">students' website</a>{% endif %}.</p>
   </section>
 </div>
 {% endblock %}

@@ -548,3 +548,35 @@ student's page without the phone number.
 
 The owner asked for blue and white instead of green and white. All colours are still in
 `app/static/tokens.css`. Red still means late, blocked or failed.
+
+## Stage 7: built, not deployed yet
+
+`python -m app.live` is the evaluation copy for a public web host. `docs/LIVE.md` has the steps.
+
+- It is a wrapper (`app/live.py`) in front of the same two applications. `gate.py` and
+  `app.start` are unchanged. It removes every `X-EduCRM-*` header that a visitor sends and
+  adds its own, with a device fingerprint from a signed, `Secure`, `HttpOnly` cookie.
+- Strangers get the normal refusal, with a code form below it. The right code registers
+  "Judge 1", "Judge 2" and so on, up to 50. Wrong codes: 10 an hour for each visitor, 100 in all.
+- New keys, a new temporary database and fresh data at each start. It refuses to start with
+  email, an AI model or `DATABASE_URL` set, or without `LIVE_CODE` and `DEMO_PASSWORD`.
+- **Load fresh demo data** signs everyone out and removes every other registered browser.
+- The students' website is at `/ask`. It gets no cookies, a different secret, and its database
+  connection can still only insert.
+
+Tested in the real container (Docker, `python:3.13-slim`, not root) in Chromium: refused, wrong
+code, right code, sign-in, Rohit's page, an enquiry from `/ask` arriving without its phone
+number, and fresh data.
+
+| Measured with a 512 MB limit | |
+|---|---|
+| Memory at rest / highest, 40 people signing in at once | 109 MB / 170 MB |
+| Start with a tenth of a processor, as on Render's free plan | 20 s, plus Render's own time |
+| A page / fresh data, with a tenth of a processor | 0.4 s / 12 s |
+
+Choices: at most two forms are handled at a time, because checking a password takes 64 MB.
+The visitor's address comes from a header that a visitor can invent, so it is used only for
+counting. The container was built here with one extra line for this machine's network.
+
+**Not done:** it has not run on Render. The address goes in `README.md` when the owner has it.
+The test count in `README.md` is from before this stage.

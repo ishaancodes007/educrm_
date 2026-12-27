@@ -7,7 +7,7 @@
     <p class="lead">Ask us about a course. A counsellor reads your question and aims to answer within {{ reply_hours }} office hours, by phone, WhatsApp, SMS or email. The office is open from 10 am to 7 pm, Monday to Saturday.</p>
     {% if demo %}<p class="muted">This is a demonstration. The office, courses and fees are examples.</p>{% endif %}
   </div>
-  <form method="post" action="/enquiry" hx-post="/enquiry" hx-target="#enquiry-reply" class="fields">
+  <form method="post" action="{{ request.scope.root_path }}/enquiry" hx-post="{{ request.scope.root_path }}/enquiry" hx-target="#enquiry-reply" class="fields">
     <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
     <label>Phone or email <input name="contact" required maxlength="200" autocomplete="tel"></label>
     <div class="pair"><label>Course <select name="course" id="course"><option value="">Not sure yet</option>{% for course in courses %}<option{% if course == chosen %} selected{% endif %}>{{ course }}</option>{% endfor %}</select></label>
@@ -22,7 +22,7 @@
   <h2>Courses</h2>
   <table class="stack">
     <thead><tr><th>Course</th><th>Fee</th><th>Who can apply</th><th>Last date</th><th></th></tr></thead>
-    <tbody>{% for course, facts in sheet.courses.items() %}<tr><th scope="row">{{ course }}</th><td data-label="Fee">{{ facts.fee or "Ask us" }}</td><td data-label="Who can apply">{{ facts.eligibility or "Ask us" }}</td><td data-label="Last date">{{ facts.last_date or "Ask us" }}</td><td><a class="button" href="/?course={{ course | urlencode }}#ask" data-course="{{ course }}">Ask about this course<span class="hidden">: {{ course }}</span></a></td></tr>{% endfor %}</tbody>
+    <tbody>{% for course, facts in sheet.courses.items() %}<tr><th scope="row">{{ course }}</th><td data-label="Fee">{{ facts.fee or "Ask us" }}</td><td data-label="Who can apply">{{ facts.eligibility or "Ask us" }}</td><td data-label="Last date">{{ facts.last_date or "Ask us" }}</td><td><a class="button" href="{{ request.scope.root_path }}/?course={{ course | urlencode }}#ask" data-course="{{ course }}">Ask about this course<span class="hidden">: {{ course }}</span></a></td></tr>{% endfor %}</tbody>
   </table>
   {% for label, text in office_facts %}<p><strong>{{ label }}:</strong> {{ text }}</p>{% endfor %}
 </section>
@@ -34,7 +34,7 @@
 </section>
 <section>
   <h2>Already asked us something?</h2>
-  <form method="post" action="/chat" hx-post="/chat" hx-target="#chat-reply" class="fields narrow-form">
+  <form method="post" action="{{ request.scope.root_path }}/chat" hx-post="{{ request.scope.root_path }}/chat" hx-target="#chat-reply" class="fields narrow-form">
     <label>The phone or email you gave us <input name="contact" required maxlength="200"></label>
     <label>Message <textarea name="text" rows="2" required maxlength="2000"></textarea></label>
     {{ agree() }}

@@ -104,7 +104,7 @@ td form { margin: 0; }
 .meter rect { fill: var(--blue); }
 
 /* ---- student workspace ---- */
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: calc(100vh - 48px); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: calc(100vh - 48px - var(--notice, 0px)); }
 .workspace.queued { grid-template-columns: 312px minmax(0, 1fr) 284px; }
 .queue { overflow-y: auto; border-right: 1px solid var(--rule); }
 .queue > h2 { padding: 8px 16px 0; }
@@ -243,7 +243,7 @@ td.words { max-width: 52ch; }
 .mark { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 
 /* ---- sign in: the one page with a blue field, so it reads as the front door ---- */
-.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); min-height: calc(100vh - 48px); }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); min-height: calc(100vh - 48px - var(--notice, 0px)); }
 .about { padding: 32px clamp(24px, 5vw, 72px); background: var(--blue); color: var(--sheet); align-content: center; }
 .about h1 { max-width: 15em; font-size: clamp(32px, 4.6vw, 64px); line-height: 1.08; text-wrap: balance; }
 .about > p { max-width: 34em; margin: 20px 0 0; font-size: 18px; line-height: 27px; }
@@ -251,10 +251,15 @@ td.words { max-width: 52ch; }
 .signin h2 { font-size: 26px; line-height: 32px; }
 .signin .fields { margin: 20px 0; }
 .signin .bar { margin-top: 16px; }
-@media (max-width: 1100px) { .entry { min-height: calc(100vh - 37px); } }
+@media (max-width: 1100px) { .entry { min-height: calc(100vh - 37px - var(--notice, 0px)); } }
 @media (max-width: 700px) {
   .entry { grid-template-columns: 1fr; min-height: 0; }
   .signin { order: -1; }
 }
 
 form.line[action='/devices/trace'] { margin: 12px 0; }
+
+/* ---- the line that app.live puts above every page ---- */
+.evaluation { padding: 6px 16px; background: var(--blue-tint); border-bottom: 1px solid var(--rule); font-size: 14px; }
+.evaluation a { margin-left: 12px; white-space: nowrap; }
+:root:has(.evaluation) { --notice: 33px; }
