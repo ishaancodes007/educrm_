@@ -29,6 +29,7 @@
     </form>
     {% endif %}
     {% include "_timeline.html" %}
+    {% if ai %}{% set lead_id = s.id %}{% include "_ai.html" %}{% endif %}
     {% include "_composer.html" %}
   </article>
   <aside class="side" aria-label="About {{ s.first | scrub }}">

@@ -1,0 +1,10 @@
+<div class="ai" id="ai"{% if job and job.state == "working" %} hx-get="/ai/{{ key }}" hx-trigger="load delay:1500ms" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% if job and job.state == "done" and job.lines %}
+  <ul>{% for line in job.lines %}<li><strong>{{ line.label }}:</strong> {{ line.text }} <a href="#item-{{ line.id }}">{{ line.day }}</a></li>{% endfor %}</ul>
+  {% elif job and job.state == "done" %}
+  <p data-draft="{{ job.text }}"><strong>Draft by AI, not sent.</strong> <span id="ai-where">Check every fact, change what you like, then send it yourself.</span></p>
+  {% elif job and job.state == "failed" %}<p>{{ job.error }}</p>{% endif %}
+  {% if job and job.state == "working" %}<p>{{ "Reading the conversation" if job.kind == "summary" else "Writing a draft" }} on this computer. You can go on working.</p>
+  {% elif lead_id %}<form class="line" hx-post="/leads/{{ lead_id }}/ai" hx-target="#ai" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <button name="kind" value="summary">Sum up</button><button name="kind" value="draft">Draft a reply</button><span class="muted">AI on this computer. It can be wrong, and it never sends.</span></form>{% endif %}
+</div>

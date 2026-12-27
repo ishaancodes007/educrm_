@@ -2,7 +2,7 @@
   {% for heading, items in timeline %}
   <h2>{{ heading }}</h2>
   {% for item in items %}
-  <article class="row {{ item.direction }}{% if item.fresh %} fresh{% endif %}">
+  <article id="item-{{ item.id }}" class="row {{ item.direction }}{% if item.fresh %} fresh{% endif %}">
     <span class="margin">{{ item.time }}</span>
     <div class="body">
       {% if item.simulated %}<span class="sim">simulated</span>{% elif item.unverified %}<span class="sim">sender not verified</span>{% endif %}

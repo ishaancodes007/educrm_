@@ -19,7 +19,8 @@ def add_missing(target, values) -> None:
            "LOGIN_TRIES": "5", "LOGIN_TRIES_DEVICE": "15", "LOGIN_LOCK_MINUTES": "15",
            "EMAIL_ADDRESS": "", "EMAIL_PASSWORD": "", "SMTP_HOST": "smtp.gmail.com",
            "SMTP_PORT": "465", "IMAP_HOST": "imap.gmail.com", "IMAP_PORT": "993",
-           "EMAIL_ALLOWLIST": "", "EMAIL_TEST_STUDENT": ""}
+           "EMAIL_ALLOWLIST": "", "EMAIL_TEST_STUDENT": "",
+           "AI_MODEL": "", "AI_URL": "http://127.0.0.1:11434", "AI_SECONDS": "120"}
     added = [f"{name}={value}" for name, value in new.items() if name not in have]
     if added:
         target.write_text(text.rstrip("\n") + "\n" + "\n".join(added) + "\n", encoding="utf-8")

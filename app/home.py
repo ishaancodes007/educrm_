@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import access, attention, audit, automatic, channels, clock, mail, today, watch, words, workflow
-from .models import Device, Interaction, Lead, LeadDetail, StageSince, SystemState, Team, User
+from .models import Device, Interaction, Lead, LeadDetail, StageSince, Team, User
 
 COLUMN = 5  # students per pipeline column: 25 names in all, like a list page
 FOUND = 25
@@ -94,7 +94,7 @@ def add(app: FastAPI, crm) -> None:
 
         reviews = len(access.open_reviews(db, user))
         findings = attention.findings(db, user, attention.find(db, user))
-        demo = db.get(SystemState, "demo_data") is not None
+        demo = crm.is_demo(db)
         if user.role == "team_lead":
             queue = today.queue(db, settings, user, clock.today())
             people = [(c.id, c.full_name) for c in workflow.counsellors(db, user)]

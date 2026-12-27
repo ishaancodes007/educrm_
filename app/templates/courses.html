@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="sheet">
+  <div class="head"><div><h1>Course sheet</h1><p class="muted">{% if user.role == "manager" %}The public page and the AI drafts state only what is written here. Leave a field empty if it is not decided.{% else %}The facts you can give to students. Your manager keeps them up to date.{% endif %}{% if demo %} These are example courses and fees.{% endif %}</p></div></div>
+  {% if done %}<p class="bar" role="status">Course sheet saved. The public page shows it now.</p>{% endif %}
+  {% macro cell(name, label, text) %}{% if user.role == "manager" %}<textarea name="{{ name }}" rows="2" maxlength="{{ longest }}" aria-label="{{ label }}">{{ text }}</textarea>{% else %}{{ text or "Not decided yet" }}{% endif %}{% endmacro %}
+  <form method="post" action="/courses">
+  <section>
+    <table class="sheet-table">
+      <thead><tr><th>Course</th>{% for label in fields.values() %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for course, facts in sheet.courses.items() %}{% set n = loop.index0 %}<tr><td><strong>{{ course }}</strong></td>{% for field, label in fields.items() %}<td>{{ cell("c" ~ n ~ "-" ~ field, course ~ ", " ~ label, facts[field]) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section>
+    <h2>For every course</h2>
+    <table class="sheet-table"><tbody>{% for field, label in office_fields.items() %}<tr><td><strong>{{ label }}</strong></td><td>{{ cell("office-" ~ field, label, sheet.office[field]) }}</td></tr>{% endfor %}</tbody></table>
+    {% if user.role == "manager" %}<button class="main">Save course sheet</button>{% endif %}
+  </section>
+  </form>
+</div>
+{% endblock %}

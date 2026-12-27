@@ -41,6 +41,10 @@ class Settings:
     imap_port: int = 993
     email_allowlist: tuple = ()  # who may get real email; ("*",) is everyone
     email_test_student: int = 0  # the seed gives this one the first allowed address
+    # AI drafts. Without a model, the buttons are not shown. Only this computer is allowed.
+    ai_model: str = ""
+    ai_url: str = "http://127.0.0.1:11434"
+    ai_seconds: int = 120
 
     @property
     def email_on(self) -> bool:
@@ -83,5 +87,8 @@ def load_settings() -> Settings:
         imap_port=int(os.getenv("IMAP_PORT") or 993),
         email_allowlist=tuple(a.strip().lower() for a in os.getenv("EMAIL_ALLOWLIST", "").split(",")
                               if a.strip()),
+        ai_model=os.getenv("AI_MODEL", "").strip(),
+        ai_url=os.getenv("AI_URL") or "http://127.0.0.1:11434",
+        ai_seconds=int(os.getenv("AI_SECONDS") or 120),
         email_test_student=int(os.getenv("EMAIL_TEST_STUDENT") or 0),
     )

@@ -79,3 +79,22 @@ STORIES = [
         _ASKED, _TALKED, (13, "whatsapp", "out", "Did you get a chance to compare the two courses?",
                           "delivered")]),
 ]
+
+_MARKS = "Class 12 with 50% marks"
+# The course sheet: (course, field, text). Invented, like everything here.
+SHEET = [(course, field, text) for course, fee, who in [
+    ("B.Tech Computer Science", "₹2,15,000 a year, 4 years",
+     "Class 12 with maths and physics, 60% marks, and an entrance score"),
+    ("B.Com", "₹95,000 a year, 3 years", _MARKS), ("BBA", "₹1,45,000 a year, 3 years", _MARKS),
+    ("BA Psychology", "₹85,000 a year, 3 years", _MARKS),
+    ("B.Des", "₹2,60,000 a year, 4 years", "Class 12 in any stream, and a portfolio"),
+    ("MBA", "₹4,20,000 a year, 2 years (₹8,40,000 in all)",
+     "Any degree with 50% marks, and a CAT, MAT or CMAT score"),
+    ("MCA", "₹1,60,000 a year, 2 years", "BCA or any degree with maths, 50% marks"),
+] for field, text in (("fee", fee), ("eligibility", who), ("last_date", "31 January 2027"))] + [
+    ("", "hostel", "₹1,10,000 a year with meals. It is not included in the course fee."),
+    ("", "scholarship", "25% of tuition for 85% marks or more in class 12. "
+                        "10% of tuition for a brother or sister of a present student."),
+    ("", "other", "Fees can be paid in three parts: 40% at admission, then 30% and 30%. "
+                  "Documents: class 10 and 12 marksheets, one photo and an ID."),
+]

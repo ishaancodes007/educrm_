@@ -17,10 +17,10 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
 from . import (access, audit, channel_routes, channels, clock, devices, gate, gate_page, home,
-               automatic, lockout, mail, notify, security, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
+               ai, automatic, lockout, mail, notify, security, sheet, staff, student_page, today, trace, watch, words, workflow, workflow_routes)
 from .config import Settings
 from .db import make_engine, make_session_factory
-from .models import AuditEvent, Base, Device, Lead, LeadDetail, User
+from .models import AuditEvent, Base, Device, Lead, LeadDetail, SystemState, User
 from .protect import Protector
 from .scrub import scrub
 
@@ -47,6 +47,7 @@ DENIED = {
     "audit.refused": "Audit log refused", "devices.refused": "Security page refused",
     "review.refused": "Review queue refused", "channel.refused": "Contact refused",
     "workflow.refused": "Change refused", "staff.refused": "Staff page refused", "automatic.refused": "Automatic messages refused",
+    "courses.refused": "Course sheet refused",
 }
 CODES = {
     "no_gateway": "It did not come through the office address", "ip_not_allowed": "Outside the office network",
@@ -73,6 +74,7 @@ def _cross_site(request: Request) -> bool:
 
 
 def create_app(settings: Settings) -> FastAPI:
+    ai.check_settings(settings)
     # URLs can contain anything a user types, so request lines are not logged.
     logging.getLogger("uvicorn.access").disabled = True
 
@@ -81,6 +83,9 @@ def create_app(settings: Settings) -> FastAPI:
     sessions = make_session_factory(engine)
     with sessions() as db:
         workflow.upgrade(db)
+        courses, demo = sheet.read(db, settings), db.get(SystemState, "demo_data") is not None
+        db.commit()
+    sheet.export(settings, courses, demo)
     protector = Protector(settings.encryption_key, settings.hash_key)
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters.update(scrub=scrub, when=words.when, day=words.day,
@@ -147,6 +152,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     def record(db, action, **fields):
         audit.append(db, settings.audit_key, action, **fields)
+
+    def is_demo(db) -> bool:
+        return db.get(SystemState, "demo_data") is not None
 
     def record_view(request, db, action, user, lead_id=None, detail=""):
         """Log what is about to be shown, and mark the page with this event's code."""
@@ -335,6 +343,7 @@ def create_app(settings: Settings) -> FastAPI:
             "timeline": student_page.timeline(db, lead, student["first"], after),
             "counsellors": [(c.id, c.full_name) for c in workflow.counsellors(db, user)],
             "consent_kinds": workflow.CONSENTS, "way": workflow.way, "stages": workflow.STAGES,
+            "ai": bool(settings.ai_model),
             "adapters": channels.ADAPTERS, "templates": channels.TEMPLATES,
         }
 
@@ -467,7 +476,7 @@ def create_app(settings: Settings) -> FastAPI:
     crm = SimpleNamespace(
         settings=settings, protector=protector, get_db=get_db, current_user=current_user,
         record=record, record_view=record_view, page=page, message=message, open_lead=open_lead, lead_page=lead_page,
-        polling_user=polling_user, postman=postman, queue=queue_of, list_rows=list_rows)
-    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic):
+        polling_user=polling_user, postman=postman, is_demo=is_demo, queue=queue_of, list_rows=list_rows)
+    for routes in (home, channel_routes, workflow_routes, staff, notify, automatic, sheet, ai):
         routes.add(app, crm)
     return app

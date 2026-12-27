@@ -30,3 +30,23 @@ if (popups && window.Notification) {
   document.getElementById("popups-allow").addEventListener("click", () =>
     Notification.requestPermission().then(show));
 }
+
+// An AI draft goes into the message box on screen, unless something is typed there.
+document.addEventListener("htmx:load", (event) => {
+  const draft = event.target.querySelector?.("[data-draft]");
+  if (!draft) return;
+  const open = document.querySelector("[name=tab]:checked")?.id.slice(4);
+  const box = [open, "whatsapp", "email", "sms"]
+    .map((name) => document.querySelector(`textarea#draft-${name}:not(#draft-walkin)`)).find(Boolean);
+  const where = document.getElementById("ai-where");
+  if (!box) {
+    where.textContent = "No message can be sent to this student now.";
+  } else if (box.value.trim()) {
+    where.textContent = "The message box has your own words, so nothing was changed. Empty it and ask again.";
+  } else {
+    box.value = draft.dataset.draft;
+    document.getElementById(`tab-${box.id.slice(6)}`).checked = true;
+    box.rows = 4;
+    box.focus();
+  }
+});

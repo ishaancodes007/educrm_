@@ -22,6 +22,7 @@
       {{ tab("/leads", "Students", "/leads/") }}
       {{ tab("/pipeline", "Pipeline") }}
       {{ tab("/walkin", "Walk-in") }}
+      {% if user.role != "manager" %}{{ tab("/courses", "Courses") }}{% endif %}
       {% if user.role != "counsellor" %}{{ tab("/review", "Review queue") }}{% endif %}
       {% if user.role == "manager" %}{{ tab("/staff", "Staff") }}{{ tab("/devices", "Security", "/devices/") }}{{ tab("/audit", "Audit log") }}{% endif %}
       {% set here = 1 if path == "/notifications" else 0 %}{% include "_bell.html" %}

@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from sqlalchemy import delete, func, select
 
-from . import automatic, clock
+from . import automatic, clock, sheet
 from .channels import ADAPTERS
 from .config import COURSES, Settings, load_settings
 from .db import make_engine, make_session_factory
@@ -14,7 +14,7 @@ from .models import (Base, ConsentRecord, Interaction, Lead, LeadDetail, StageSi
 from .protect import Protector
 from .scrub import scrub
 from .security import hash_password
-from .seed_talk import CALL_NOTES, FIRST_WORDS, PEOPLE, QUESTIONS, STORIES
+from .seed_talk import SHEET, CALL_NOTES, FIRST_WORDS, PEOPLE, QUESTIONS, STORIES
 from .workflow import OPEN, OTHER_WAYS
 
 # First names, last names and cities that belong together. All people are invented.
@@ -113,6 +113,8 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
             add_talk(db, protector, rng)
             add_stories(db)
             db.add(SystemState(name="demo_data", value=1))
+            for course, field, text in SHEET:
+                sheet.save(db, settings, course, field, text)
             for name in ("all", "enquiry", "missed_call"):  # off in a new office
                 automatic.switch(db, settings, name, True)
             student = db.get(Lead, settings.email_test_student)
@@ -122,6 +124,8 @@ def seed(settings: Settings, reset: bool = False, lead_count: int = 300,
                 student.email_enc = protector.encrypt(address)
                 student.email_hash = protector.email_hash(address)
         db.commit()
+        if talk:
+            sheet.export(settings, sheet.read(db, settings), demo=True)
 
 
 def add_talk(db, protector: Protector, rng: random.Random) -> None:

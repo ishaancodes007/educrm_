@@ -73,7 +73,7 @@ textarea { height: auto; min-height: 58px; resize: vertical; }
 .sheet { max-width: 1240px; margin: 16px auto; background: var(--sheet); }
 .sheet.small { max-width: 640px; }
 .sheet > .head, .sheet > section { padding: 16px 24px; }
-.sheet > section { border-top: 1px solid var(--rule); }
+.sheet > section, .sheet > form > section, .sheet > form > section { border-top: 1px solid var(--rule); }
 .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .head p { margin-top: 4px; }
 section > h2 { margin-bottom: 4px; }
@@ -210,6 +210,14 @@ details .fields { margin-top: 12px; gap: 12px; }
 .top nav .count { margin-left: 4px; color: var(--red); }
 [hidden] { display: none !important; }
 td.words { max-width: 52ch; }
+
+/* ---- AI help and the course sheet ---- */
+.ai { padding: 8px 16px; border-top: 1px solid var(--rule); }
+.ai ul { margin: 0 0 8px; padding-left: 20px; }
+.ai p { margin: 0 0 8px; }
+.timeline article:target { background: var(--green-tint); }
+.sheet-table textarea { width: 100%; }
+.sheet-table td { vertical-align: top; }
 
 /* ---- page code: faint, behind everything on a student record or list ---- */
 .marked { position: relative; isolation: isolate; }

@@ -11,3 +11,5 @@ certs/
 *.p12
 *.pfx
 caddy.exe
+course_sheet.json
+course_sheet.tmp

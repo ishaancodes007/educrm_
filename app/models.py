@@ -134,6 +134,14 @@ class StaffNotice(Base):
     read_at: Mapped[datetime | None]
 
 
+class SheetItem(Base):
+    """One fact on the course sheet. An empty course name means it is for every course."""
+    __tablename__ = "sheet_items"
+    course: Mapped[str] = mapped_column(String(80), primary_key=True)
+    field: Mapped[str] = mapped_column(String(20), primary_key=True)
+    text: Mapped[str] = mapped_column(String(300))
+
+
 class SystemState(Base):
     """Small facts about this installation, such as how far the inbox has been read."""
     __tablename__ = "system_state"

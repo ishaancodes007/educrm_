@@ -442,3 +442,25 @@ Choices: the reminder for tomorrow goes only if a person chose the day or the st
 asked for a call back, because most next-action dates are filled in by the system. A
 course typed on the website is repeated only if we offer it, so nobody can make EduCRM
 send their words. A new enquiry is thanked at any hour only in its first 15 minutes.
+
+## Stage 6, part E: AI drafts on the office computer, built
+
+- **Sum up** and **Draft a reply** on the student page, only when `AI_MODEL` is set.
+  `python -m app.ai_setup` picks a model by the computer's memory and checks that Ollama
+  has it. EduCRM refuses to start if `AI_URL` is another computer or the model is a
+  cloud one, and asks Ollama before each job that the model does not run elsewhere.
+- The model gets one student's scrubbed conversation without the surname, and the course
+  sheet lines for that student's course. It has no tools. One job at a time, in the
+  background, stopped after `AI_SECONDS` (120). Results stay in memory and are not stored.
+- **Course sheet** (`/courses`): the manager edits fees, eligibility, dates, hostel and
+  discounts. Everyone can read it.
+- Checks in code (`app/ai_check.py`): every amount, percentage and date in a draft must be
+  on the sheet or in the student's own message. In a sentence about a discount it must be
+  on the sheet, so "give me 50% off" cannot make itself true. Figures in words, links,
+  numbers, emails and guarantees are thrown away too. Summary lines need a real message.
+- The draft lands in the message box, marked as a draft. Nothing is sent by it. The log
+  records who used it, for which student, and how long it took, never the text.
+- 586 tests pass on Linux (54 new) with a stand-in model.
+
+Limits: the checks cover figures and offers, not every sentence. A wrong statement without
+a figure can get through, so a person reads each draft.
